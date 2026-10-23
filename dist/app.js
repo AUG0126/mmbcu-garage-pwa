@@ -70,7 +70,7 @@
   async function connect(){
     if(!MMBCUSheets.configured()){toast('OAuth 用戶端尚待建立；目前先驗證 PWA 介面與離線功能。');return}
     setConnection('pending','正在連接 Google 帳號…');
-    try{await MMBCUSheets.authorize('consent');state.connected=true;await refresh();toast('Google 試算表已連接')}catch(e){setConnection('error',e.message);toast(e.message)}
+    try{await MMBCUSheets.authorize('');state.connected=true;await refresh();toast('Google 試算表已連接')}catch(e){setConnection('error',e.message);toast(e.message)}
   }
   async function refresh(){
     if(!state.connected){toast('目前使用快取／預覽資料');return}
