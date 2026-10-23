@@ -7,19 +7,7 @@
   const ts=()=>new Date().toISOString();
   const safe=s=>String(s??'').replace(/[&<>'"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;'}[c]));
   const DEMO={
-    records:[
-      {kind:'maintenance',id:'DEMO-1',date:'2026-10-09',mileage:22750,type:'維修',title:'鈉離子電瓶',amount:1880,store:'示範車業',note:''},
-      {kind:'fuel',id:'DEMO-F3',date:'2026-10-02',mileage:22590,title:'中油 95 無鉛汽油',station:'中油',grade:'95 無鉛汽油',liters:4.82,amount:153,unitPrice:31.74,fullTank:true,distance:151,economy:31.33,costPerKm:1.01,note:''},
-      {kind:'maintenance',id:'DEMO-2',date:'2026-09-09',mileage:22291,type:'保養',title:'機油、齒輪油',amount:600,store:'',note:''},
-      {kind:'fuel',id:'DEMO-F2',date:'2026-09-03',mileage:22439,title:'中油 95 無鉛汽油',station:'中油',grade:'95 無鉛汽油',liters:4.68,amount:148,unitPrice:31.62,fullTank:true,distance:146,economy:31.2,costPerKm:1.01,note:''},
-      {kind:'maintenance',id:'DEMO-3',date:'2026-07-18',mileage:21264,type:'保養',title:'機油、齒輪油',amount:600,store:'',note:''},
-      {kind:'maintenance',id:'DEMO-4',date:'2026-07-09',mileage:21072,type:'維修',title:'傳動前後組整備',amount:3900,store:'',note:''},
-      {kind:'fuel',id:'DEMO-F1',date:'2026-06-28',mileage:22293,title:'中油 95 無鉛汽油',station:'中油',grade:'95 無鉛汽油',liters:4.73,amount:150,unitPrice:31.71,fullTank:true,note:''},
-      {kind:'maintenance',id:'DEMO-5',date:'2026-05-20',mileage:20245,type:'保養',title:'機油、齒輪油',amount:600,store:'',note:''},
-      {kind:'maintenance',id:'DEMO-6',date:'2025-08-09',mileage:14993,type:'保養',title:'燃燒室清洗、節流閥清洗、噴油嘴清洗、火星塞、冷卻液、空濾、機油、齒輪油',amount:3000,store:'',note:''},
-      {kind:'maintenance',id:'DEMO-7',date:'2024-12-08',mileage:11500,type:'保養',title:'水箱冷卻液',amount:159,store:'',note:''},
-      {kind:'maintenance',id:'DEMO-8',date:'2023-06-12',mileage:0,type:'購車成本',title:'牽新車',amount:116000,store:'',note:''}
-    ],
+    records:[],
     items:['機油','齒輪油','空濾','火星塞','冷卻液','煞車油（前）','煞車油（後）','汽油精','燃燒室清洗','節流閥清洗','噴油嘴清洗','輪胎（前、後）','電瓶','傳動前後組整備'].map(name=>({name,category:MMBCUSheets.categorize(name),common:['機油','齒輪油','空濾','火星塞','冷卻液','煞車油（前）','煞車油（後）'].includes(name)})),
     reminderSettings:[
       {item:'機油',pattern:'機油',intervalKm:1000,warningKm:200,intervalMonths:0,warningDays:0,enabled:true},
@@ -99,7 +87,7 @@
     setConnection('pending','正在同步 Google 試算表…');
     try{const payload=await MMBCUSheets.loadAll();payload.live=true;state.data=payload;state.demo=false;await idbSet('kv','payload',payload);setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));await syncQueue();renderAll()}catch(e){setConnection('error','同步失敗 · '+e.message);toast('仍保留上次快取資料')}
   }
-  function renderAll(){renderHome();renderRecords();renderReminders();renderStats();renderItems();renderQueueStatus();$('#defaultStation').value=state.data.preferences?.station||'中油';$('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';if(state.demo)setConnection('pending','PWA 預覽模式 · 正式資料尚未連接')}
+  function renderAll(){renderHome();renderRecords();renderReminders();renderStats();renderItems();renderQueueStatus();$('#defaultStation').value=state.data.preferences?.station||'中油';$('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';if(state.demo)setConnection('pending','私人資料尚未連接 · 請連接你的 Google 帳號')}
   function activeRecords(){return state.data.records.filter(r=>!r.archived)}
   function currentMileage(){return Math.max(0,...activeRecords().map(r=>Number(r.mileage)||0))}
   function renderHome(){

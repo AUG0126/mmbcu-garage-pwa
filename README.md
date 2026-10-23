@@ -6,10 +6,10 @@
 
 - PWA App Shell、Manifest、Service Worker、離線頁面已建立。
 - 首頁、紀錄、提醒、統計、保養新增與加油新增已完成正式版。
-- v1.0.0 提供 Android／Pixel 的 APP 內安裝入口，可加入主畫面並以獨立視窗開啟。
+- v1.0.1 提供 Android／Pixel 的 APP 內安裝入口，公開 App Shell 供 WebAPK 取得安裝素材。
 - IndexedDB 快取、草稿與待同步佇列已建立。
 - Google Sheets API 與 OAuth 網頁用戶端已完成設定；正式站可由測試使用者授權連接試算表。
-- 未登入時使用不含正式私人資料的預覽／快取資料；Google 存取權杖不會持久化保存。
+- 未登入且沒有本機快取時顯示空白狀態，不打包任何車況或紀錄；Google 存取權杖不會持久化保存。
 - 現有 Apps Script v4 保持不動，可繼續作為備用。
 
 ## 資料目標
@@ -17,7 +17,7 @@
 - 測試試算表：`MMBCU GARAGE_APP測試版_2026-10-23`
 - 試算表 ID 已寫入 `dist/config.js`。
 - Google Cloud 專案：`mmbcu-garage-pwa-20261023`。
-- 正式私人 PWA：`https://mmbcu-garage-pwa.aware-chick-0240.chatgpt.site`。
+- 正式 PWA App Shell：`https://mmbcu-garage-pwa.aware-chick-0240.chatgpt.site`。
 - 正式資料不會打包進靜態網站原始碼。
 
 ## 本機預覽
