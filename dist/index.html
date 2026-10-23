@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#090d10">
+  <meta name="color-scheme" content="dark">
+  <meta name="description" content="MMBCU GARAGE：個人機車保養、加油、油耗與提醒紀錄。">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="./assets/icon-192.png">
+  <link rel="stylesheet" href="./styles.css?v=0.1.4">
+  <title>MMBCU GARAGE</title>
+</head>
+<body>
+  <div id="splash" class="splash" aria-hidden="true">
+    <div class="splash-mark">
+      <span class="eye eye-left"></span><span class="headlamp"></span><span class="eye eye-right"></span>
+    </div>
+    <div class="splash-title">MMBCU <strong>GARAGE</strong></div>
+    <div class="splash-sub">MAINTENANCE · FUEL LOG</div>
+  </div>
+
+  <div class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">PRIVATE MACHINE LOG</p>
+        <h1>MMBCU <span>GARAGE</span></h1>
+      </div>
+      <button id="settingsButton" class="icon-button" aria-label="開啟設定">⚙</button>
+    </header>
+
+    <div id="connectionStrip" class="connection-strip pending" role="status">
+      <span class="status-dot"></span>
+      <span id="connectionText">預覽模式 · 尚未連接 Google 試算表</span>
+      <button id="connectButton" class="text-button">連接</button>
+    </div>
+
+    <main id="mainContent" tabindex="-1">
+      <section class="screen active" data-screen="home" aria-labelledby="homeTitle">
+        <h2 id="homeTitle" class="sr-only">首頁</h2>
+        <article class="odometer-card">
+          <div class="light-trace left"></div><div class="light-trace right"></div>
+          <p>CURRENT ODOMETER</p>
+          <div><strong id="currentMileage">—</strong><span>km</span></div>
+          <small id="latestUpdate">最後更新 —</small>
+        </article>
+
+        <section id="nextServiceCard" class="service-card"></section>
+
+        <section class="metric-grid" aria-label="車況摘要">
+          <article><span>最近油耗</span><strong id="metricEconomy">—</strong><small>km/L</small></article>
+          <article><span>每公里油費</span><strong id="metricCostKm">—</strong><small>元/km</small></article>
+          <article><span>本月支出</span><strong id="metricMonth">—</strong><small>NTD</small></article>
+          <article><span>本年支出</span><strong id="metricYear">—</strong><small>NTD</small></article>
+        </section>
+
+        <section class="section-block">
+          <div class="section-heading"><div><p class="eyebrow">RECENT LOG</p><h2>最近紀錄</h2></div><button class="text-button" data-nav="records">查看全部</button></div>
+          <div id="recentList" class="record-list compact"></div>
+        </section>
+      </section>
+
+      <section class="screen" data-screen="records" aria-labelledby="recordsTitle">
+        <div class="section-heading sticky-title"><div><p class="eyebrow">HISTORY</p><h2 id="recordsTitle">歷史紀錄 <span id="recordCount" class="count-pill">0</span></h2></div><button id="syncButton" class="icon-button small" aria-label="重新同步">↻</button></div>
+        <label class="search-box"><span>⌕</span><input id="recordSearch" type="search" placeholder="搜尋項目、店家、備註或年份"></label>
+        <div id="recordKinds" class="chip-row" role="group" aria-label="紀錄類型">
+          <button class="chip active" data-kind="all">全部</button><button class="chip" data-kind="maintenance">保養</button><button class="chip" data-kind="repair">維修</button><button class="chip" data-kind="modification">改裝</button><button class="chip" data-kind="fuel">加油</button>
+        </div>
+        <div class="filter-row"><label>年份<select id="recordYear"><option value="all">全部年份</option></select></label><label>排序<select id="recordSort"><option value="desc">最新優先</option><option value="asc">最舊優先</option></select></label></div>
+        <div id="recordsList" class="record-groups"></div>
+      </section>
+
+      <section class="screen" data-screen="reminders" aria-labelledby="remindersTitle">
+        <div class="section-heading"><div><p class="eyebrow">SERVICE STATUS</p><h2 id="remindersTitle">保養提醒</h2></div><span id="reminderBadgeTop" class="count-pill">0</span></div>
+        <div id="reminderSummary" class="reminder-summary"></div>
+        <div id="reminderList" class="reminder-list"></div>
+      </section>
+
+      <section class="screen" data-screen="stats" aria-labelledby="statsTitle">
+        <div class="section-heading"><div><p class="eyebrow">ANALYTICS</p><h2 id="statsTitle">統計分析</h2></div><select id="statsPeriod" class="inline-select"><option value="year">今年</option><option value="month">本月</option><option value="all">全部</option></select></div>
+        <section id="costOverview" class="stat-overview"></section>
+        <section class="panel"><div class="section-heading mini"><h3>支出分類</h3><small>購車成本預設排除</small></div><div id="categoryBars" class="category-bars"></div></section>
+        <section class="panel"><div class="section-heading mini"><h3>每月支出</h3><small>點選月份查看</small></div><div id="monthlyChart" class="monthly-chart"></div></section>
+        <section class="panel"><div class="section-heading mini"><h3>油耗分析</h3><small>滿油法有效區間</small></div><div id="fuelStats" class="fuel-stats"></div></section>
+        <section class="panel"><div class="section-heading mini"><h3>保養頻率</h3><small>多項帳單不拆分金額</small></div><div id="itemFrequency" class="frequency-list"></div></section>
+        <section class="panel data-quality"><div class="section-heading mini"><h3>資料完整度</h3><span id="qualityScore"></span></div><div id="qualityList"></div></section>
+      </section>
+    </main>
+
+    <nav class="bottom-nav" aria-label="主要導覽">
+      <button class="nav-item active" data-nav="home"><span>⌂</span><small>首頁</small></button>
+      <button class="nav-item" data-nav="records"><span>▤</span><small>紀錄</small></button>
+      <button id="addButton" class="add-button" aria-label="新增紀錄"><span>＋</span></button>
+      <button class="nav-item" data-nav="reminders"><span>◷</span><small>提醒</small><b id="navReminderBadge" hidden></b></button>
+      <button class="nav-item" data-nav="stats"><span>▥</span><small>統計</small></button>
+    </nav>
+  </div>
+
+  <dialog id="addChooser" class="sheet-dialog">
+    <form method="dialog" class="dialog-card compact-dialog">
+      <div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">QUICK ENTRY</p><h2>新增紀錄</h2></div><button class="close-button" value="cancel" aria-label="關閉">×</button></div>
+      <button type="button" class="choice-card maintenance" data-open-form="maintenance"><span>🔧</span><div><strong>保養／維修</strong><small>定期保養、維修、改裝與零件</small></div><b>›</b></button>
+      <button type="button" class="choice-card fuel" data-open-form="fuel"><span>⛽</span><div><strong>加油</strong><small>油量、金額、油耗與汽油精</small></div><b>›</b></button>
+    </form>
+  </dialog>
+
+  <dialog id="entryDialog" class="sheet-dialog full-dialog">
+    <form id="entryForm" class="dialog-card entry-form">
+      <div class="dialog-handle"></div><div class="dialog-title"><div><p id="formEyebrow" class="eyebrow">MAINTENANCE</p><h2 id="formTitle">新增保養／維修</h2></div><button type="button" class="close-button" data-close-entry aria-label="關閉">×</button></div>
+      <div id="maintenanceFields">
+        <div class="field-grid"><label>日期 *<input name="date" type="date" required></label><label>里程 km *<input name="mileage" type="number" min="1" inputmode="numeric" required></label></div>
+        <fieldset class="item-picker"><legend>項目 * <small>可複選</small></legend><label class="search-box small"><span>⌕</span><input id="itemSearch" type="search" placeholder="搜尋保養或維修項目"></label><div id="commonItems" class="item-chips"></div><details><summary>瀏覽全部分類</summary><div id="categorizedItems"></div></details><button id="customItemButton" type="button" class="outline-button">＋ 新增自訂項目</button><div id="selectedItems" class="selected-items"></div></fieldset>
+        <label>整張帳單總金額 *<div class="money-input"><span>$</span><input name="amount" type="number" min="0" inputmode="decimal" required></div></label>
+        <details class="extra-fields"><summary>補充資料 <span>選填，可日後補充</span></summary><div class="field-grid"><label>類型<select name="type"><option>保養</option><option>維修</option><option>改裝</option><option>購車成本</option></select></label><label>店家<input name="store" autocomplete="organization"></label></div><label>品牌／規格<input name="spec"></label><label>備註<textarea name="note" rows="3"></textarea></label><div class="future-upload">照片／收據將在 Drive 授權階段啟用</div></details>
+      </div>
+      <div id="fuelFields" hidden>
+        <div class="field-grid"><label>日期 *<input name="fuelDate" type="date"></label><label>里程 km *<input name="fuelMileage" type="number" min="1" inputmode="numeric"></label></div>
+        <div class="field-grid"><label>公升數 *<input name="liters" type="number" min="0.01" step="0.01" inputmode="decimal"></label><label>總金額 *<div class="money-input"><span>$</span><input name="fuelAmount" type="number" min="1" inputmode="decimal"></div></label></div>
+        <div id="unitPricePreview" class="calculated-value">每公升單價：—</div>
+        <label class="toggle-row"><input name="fullTank" type="checkbox"><span></span><div><strong>這次有加滿油箱</strong><small>只有滿油節點才計算區間油耗</small></div></label>
+        <div class="field-grid"><label>加油站<select name="station"><option>中油</option><option>台塑</option><option>全國</option><option>其他</option></select></label><label>油品<select name="grade"><option>95 無鉛汽油</option><option>92 無鉛汽油</option><option>98 無鉛汽油</option><option>其他</option></select></label></div>
+        <label class="toggle-row accent"><input id="additiveToggle" name="additive" type="checkbox"><span></span><div><strong>這次有加入汽油精</strong><small>建立獨立保養紀錄，不混入油費</small></div></label>
+        <div id="additiveFields" class="nested-fields" hidden><div class="field-grid"><label>汽油精金額<div class="money-input"><span>$</span><input name="additiveAmount" type="number" min="0" inputmode="decimal"></div></label><label>品牌／規格<input name="additiveSpec"></label></div></div>
+        <details class="extra-fields"><summary>補充資料 <span>選填</span></summary><label>備註<textarea name="fuelNote" rows="3"></textarea></label></details>
+      </div>
+      <div class="form-actions"><button type="button" class="outline-button" data-close-entry>取消</button><button id="saveEntryButton" type="submit" class="primary-button">儲存紀錄</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="detailDialog" class="sheet-dialog full-dialog"><article id="detailContent" class="dialog-card detail-card"></article></dialog>
+  <dialog id="settingsDialog" class="sheet-dialog full-dialog"><article class="dialog-card settings-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYSTEM</p><h2>設定</h2></div><button class="close-button" data-close-settings aria-label="關閉">×</button></div><section class="settings-group"><h3>私人資料庫</h3><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><h3>加油偏好</h3><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section><section class="settings-group"><h3>離線資料</h3><p id="queueStatus">沒有等待同步的資料</p><button id="retryQueueButton" class="outline-button">重新同步</button></section><section class="settings-group"><h3>版本</h3><p>MMBCU GARAGE PWA v0.1.4 · 測試版</p><small>現有 Apps Script v4 仍保留為備用。</small></section></article></dialog>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <script src="./config.js?v=0.1.4"></script>
+  <script src="./sheets-adapter.js?v=0.1.4"></script>
+  <script src="./app.js?v=0.1.4"></script>
+</body>
+</html>

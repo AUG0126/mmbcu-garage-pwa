@@ -1,0 +1,79 @@
+(function(){
+  const cfg=window.MMBCU_CONFIG;
+  const API='https://sheets.googleapis.com/v4/spreadsheets/';
+  let token='',tokenExpiresAt=0,tokenClient=null,raw={maintenance:[],details:[],fuel:[],settings:[]};
+  const q=s=>`'${String(s).replaceAll("'","''")}'`;
+  const col=n=>{let x=n,s='';while(x){x--;s=String.fromCharCode(65+x%26)+s;x=Math.floor(x/26)}return s};
+  const nowIso=()=>new Date().toISOString();
+  const makeId=p=>`${p}-${new Date().toISOString().replace(/\D/g,'').slice(0,14)}-${crypto.randomUUID().slice(0,6).toUpperCase()}`;
+  function configured(){return Boolean(cfg.googleClientId&&cfg.spreadsheetId)}
+  function loadGis(){return new Promise((resolve,reject)=>{if(window.google?.accounts?.oauth2)return resolve();const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=resolve;s.onerror=()=>reject(new Error('無法載入 Google 登入服務。'));document.head.appendChild(s)})}
+  async function authorize(prompt='consent'){
+    if(!configured())throw new Error('Google OAuth 尚未完成設定，目前為 PWA 介面預覽模式。');
+    await loadGis();
+    return new Promise((resolve,reject)=>{
+      tokenClient=google.accounts.oauth2.initTokenClient({client_id:cfg.googleClientId,scope:'https://www.googleapis.com/auth/spreadsheets',callback:r=>{if(r.error)return reject(new Error(r.error_description||r.error));token=r.access_token;tokenExpiresAt=Date.now()+(Number(r.expires_in||3600)-60)*1000;resolve(r)}});
+      tokenClient.requestAccessToken({prompt});
+    });
+  }
+  async function ensureToken(){if(token&&Date.now()<tokenExpiresAt)return token;await authorize('');return token}
+  async function request(path,options={}){
+    const access=await ensureToken();
+    const res=await fetch(API+encodeURIComponent(cfg.spreadsheetId)+path,{...options,headers:{Authorization:`Bearer ${access}`,'Content-Type':'application/json',...(options.headers||{})}});
+    const body=await res.json().catch(()=>({}));
+    if(!res.ok){if(res.status===401){token='';tokenExpiresAt=0}throw new Error(body.error?.message||`Google Sheets 回應 ${res.status}`)}
+    return body;
+  }
+  function trimRows(values){return (values||[]).filter(r=>r.some(v=>v!==''&&v!=null))}
+  function bool(v){return v===true||String(v).toLowerCase()==='true'}
+  function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
+  function date(v){if(!v)return'';const d=new Date(v);return Number.isNaN(d.valueOf())?String(v).slice(0,10):d.toISOString().slice(0,10)}
+  function normalize(){
+    const maintenance=raw.maintenance.filter(r=>r[0]&&!bool(r[13])).map(r=>({kind:'maintenance',id:r[9],date:date(r[0]),mileage:num(r[1]),type:r[2]||'保養',title:r[3]||'未命名項目',spec:r[4]||'',amount:num(r[5]),store:r[6]||'',status:r[7]||'已完成',note:r[8]||'',createdAt:r[10]||'',updatedAt:r[11]||''}));
+    const fuel=raw.fuel.filter(r=>r[0]&&!bool(r[16])).map(r=>({kind:'fuel',id:r[0],date:date(r[1]),mileage:num(r[2]),liters:num(r[3]),amount:num(r[4]),unitPrice:num(r[5]),fullTank:bool(r[6]),station:r[7]||'',grade:r[8]||'',distance:num(r[9]),economy:num(r[10]),costPerKm:num(r[11]),note:r[12]||'',title:`${r[7]||'加油'} ${r[8]||''}`.trim(),createdAt:r[13]||'',updatedAt:r[14]||''}));
+    const customCategories={};
+    const items=raw.settings.map(r=>r[16]).filter(Boolean).map(name=>({name:String(name),category:customCategories[name]||categorize(name),common:['機油','齒輪油','空濾','火星塞','冷卻液','煞車油（前）','煞車油（後）'].includes(String(name))}));
+    const reminderSettings=raw.settings.filter(r=>r[0]&&bool(r[14])).map(r=>({item:r[0],pattern:r[1]||r[0],intervalKm:num(r[2]),warningKm:num(r[3]),intervalMonths:num(r[4]),warningDays:num(r[5]),enabled:true}));
+    return {records:[...maintenance,...fuel].sort(sortNewest),items:dedupeItems(items),reminderSettings,preferences:{station:'中油',grade:'95 無鉛汽油'},syncedAt:nowIso()};
+  }
+  function categorize(name){const n=String(name);if(/機油|齒輪油|汽油精|空濾|火星塞|冷卻液|水箱水/.test(n))return'定期保養';if(/燃燒室|節流閥|噴油嘴|引擎|排氣|進氣/.test(n))return'引擎／進排氣';if(/煞車|來令|碟盤/.test(n))return'煞車系統';if(/輪胎|後輪|前輪|傳動|皮帶|普利|離合器/.test(n))return'傳動／輪胎';if(/燈|電瓶|電池|充電|Keyless|行車紀錄器|喇叭/.test(n))return'電系／燈具';if(/車廂|風鏡|踏板|側柱|中柱|置物|掛鉤|護蓋|車牌/.test(n))return'車身／配件';if(/改裝|升級|避震|卡鉗|拉桿/.test(n))return'改裝';return'其他'}
+  function dedupeItems(items){const m=new Map();items.concat(['機油','齒輪油','空濾','火星塞','冷卻液','煞車油（前）','煞車油（後）','汽油精'].map(name=>({name,category:categorize(name),common:name!=='汽油精'}))).forEach(x=>m.set(x.name,{...(m.get(x.name)||{}),...x}));return [...m.values()]}
+  function sortNewest(a,b){return String(b.date).localeCompare(String(a.date))||num(b.mileage)-num(a.mileage)}
+  async function loadAll(){
+    const ranges=[`${q(cfg.sheets.maintenance)}!A2:N`,`${q(cfg.sheets.details)}!A2:G`,`${q(cfg.sheets.fuel)}!A2:Q`,`${q(cfg.sheets.settings)}!A2:R`];
+    const params=new URLSearchParams();ranges.forEach(r=>params.append('ranges',r));params.set('valueRenderOption','UNFORMATTED_VALUE');params.set('dateTimeRenderOption','FORMATTED_STRING');
+    const body=await request(`/values:batchGet?${params}`);
+    raw.maintenance=trimRows(body.valueRanges?.[0]?.values);raw.details=trimRows(body.valueRanges?.[1]?.values);raw.fuel=trimRows(body.valueRanges?.[2]?.values);raw.settings=trimRows(body.valueRanges?.[3]?.values);
+    return normalize();
+  }
+  function nextRow(rows){let last=0;rows.forEach((r,i)=>{if(r[0]!==''&&r[0]!=null)last=i+1});return last+2}
+  async function batchValues(data){return request('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'USER_ENTERED',data})})}
+  async function recomputeFuelMetrics(){
+    const active=raw.fuel.map((r,i)=>({r,sheetRow:i+2})).filter(x=>!bool(x.r[16])&&date(x.r[1])&&num(x.r[2])>0).sort((a,b)=>date(a.r[1]).localeCompare(date(b.r[1]))||num(a.r[2])-num(b.r[2]));
+    raw.fuel.forEach(r=>{r[9]='';r[10]='';r[11]=''});
+    let lastFullMileage=null,liters=0,cost=0;
+    active.forEach(x=>{liters+=num(x.r[3]);cost+=num(x.r[4]);if(bool(x.r[6])){if(lastFullMileage!==null&&num(x.r[2])>lastFullMileage&&liters>0){const distance=num(x.r[2])-lastFullMileage;x.r[9]=distance;x.r[10]=distance/liters;x.r[11]=cost/distance}lastFullMileage=num(x.r[2]);liters=0;cost=0}});
+    if(raw.fuel.length)await batchValues([{range:`${q(cfg.sheets.fuel)}!J2:L${raw.fuel.length+1}`,values:raw.fuel.map(r=>[r[9]||'',r[10]||'',r[11]||''])}]);
+  }
+  async function createMaintenance(p){
+    const existing=raw.maintenance.find(r=>String(r[9])===String(p.id));if(existing)return{id:p.id,data:normalize(),duplicate:true};
+    const id=p.id||makeId('MNT'),time=nowIso(),row=nextRow(raw.maintenance),detailRow=nextRow(raw.details),items=p.items||[];
+    const main=[p.date,num(p.mileage),p.type||'保養',items.join('、'),p.spec||'',num(p.amount),p.store||'','已完成',p.note||'',id,time,time,'PWA',false];
+    const details=items.map((item,i)=>[`${makeId('DTL')}-${i+1}`,id,item,'',p.spec||'',time,false]);
+    const data=[{range:`${q(cfg.sheets.maintenance)}!A${row}:N${row}`,values:[main]}];if(details.length)data.push({range:`${q(cfg.sheets.details)}!A${detailRow}:G${detailRow+details.length-1}`,values:details});
+    await batchValues(data);raw.maintenance[row-2]=main;details.forEach((r,i)=>raw.details[detailRow-2+i]=r);return{id,data:normalize()};
+  }
+  async function createFuel(p){
+    const existing=raw.fuel.find(r=>String(r[0])===String(p.id));if(existing)return{id:p.id,data:normalize(),duplicate:true};
+    const id=p.id||makeId('FUL'),time=nowIso(),row=nextRow(raw.fuel),unit=num(p.amount)/num(p.liters);
+    const fuel=[id,p.date,num(p.mileage),num(p.liters),num(p.amount),unit,Boolean(p.fullTank),p.station||'中油',p.grade||'95 無鉛汽油','','','',p.note||'',time,time,'PWA',false];
+    const data=[{range:`${q(cfg.sheets.fuel)}!A${row}:Q${row}`,values:[fuel]}];let maintenanceResult=null;
+    if(p.additive){const mRow=nextRow(raw.maintenance),dRow=nextRow(raw.details),mId=makeId('MNT'),m=[p.date,num(p.mileage),'保養','汽油精',p.additiveSpec||'',num(p.additiveAmount),p.station||'中油','已完成','隨本次加油加入汽油精',mId,time,time,'PWA',false],d=[`${makeId('DTL')}-1`,mId,'汽油精','',p.additiveSpec||'',time,false];data.push({range:`${q(cfg.sheets.maintenance)}!A${mRow}:N${mRow}`,values:[m]},{range:`${q(cfg.sheets.details)}!A${dRow}:G${dRow}`,values:[d]});maintenanceResult={mRow,dRow,m,d}}
+    await batchValues(data);raw.fuel[row-2]=fuel;if(maintenanceResult){raw.maintenance[maintenanceResult.mRow-2]=maintenanceResult.m;raw.details[maintenanceResult.dRow-2]=maintenanceResult.d}await recomputeFuelMetrics();return{id,data:normalize()};
+  }
+  async function archive(kind,id,archived=true){
+    const rows=kind==='fuel'?raw.fuel:raw.maintenance,idIndex=kind==='fuel'?0:9,archiveIndex=kind==='fuel'?16:13,sheet=kind==='fuel'?cfg.sheets.fuel:cfg.sheets.maintenance,i=rows.findIndex(r=>String(r[idIndex])===String(id));if(i<0)throw new Error('找不到紀錄。');const row=i+2;await batchValues([{range:`${q(sheet)}!${col(archiveIndex+1)}${row}`,values:[[archived]]}]);rows[i][archiveIndex]=archived;if(kind==='fuel')await recomputeFuelMetrics();return normalize();
+  }
+  function disconnect(){const oldToken=token;token='';tokenExpiresAt=0;if(oldToken&&window.google?.accounts?.oauth2&&tokenClient)try{google.accounts.oauth2.revoke(oldToken,()=>{})}catch(_){}}
+  window.MMBCUSheets={configured,authorize,loadAll,createMaintenance,createFuel,archive,disconnect,categorize};
+})();
