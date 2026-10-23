@@ -29,7 +29,8 @@
   function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
   function date(v){if(!v)return'';const d=new Date(v);return Number.isNaN(d.valueOf())?String(v).slice(0,10):d.toISOString().slice(0,10)}
   function normalize(){
-    const maintenance=raw.maintenance.filter(r=>r[0]&&!bool(r[13])).map(r=>({kind:'maintenance',id:r[9],date:date(r[0]),mileage:num(r[1]),type:r[2]||'保養',title:r[3]||'未命名項目',spec:r[4]||'',amount:num(r[5]),store:r[6]||'',status:r[7]||'已完成',note:r[8]||'',createdAt:r[10]||'',updatedAt:r[11]||''}));
+    const detailItems=new Map();raw.details.filter(r=>r[1]&&r[2]&&!bool(r[6])).forEach(r=>{const id=String(r[1]);if(!detailItems.has(id))detailItems.set(id,[]);detailItems.get(id).push(String(r[2]))});
+    const maintenance=raw.maintenance.filter(r=>r[0]&&!bool(r[13])).map(r=>{const id=String(r[9]),title=r[3]||'未命名項目';return{kind:'maintenance',id:r[9],date:date(r[0]),mileage:num(r[1]),type:r[2]||'保養',title,spec:r[4]||'',amount:num(r[5]),store:r[6]||'',status:r[7]||'已完成',note:r[8]||'',items:detailItems.get(id)||String(title).split('、').map(x=>x.trim()).filter(Boolean),createdAt:r[10]||'',updatedAt:r[11]||''}});
     const fuel=raw.fuel.filter(r=>r[0]&&!bool(r[16])).map(r=>({kind:'fuel',id:r[0],date:date(r[1]),mileage:num(r[2]),liters:num(r[3]),amount:num(r[4]),unitPrice:num(r[5]),fullTank:bool(r[6]),station:r[7]||'',grade:r[8]||'',distance:num(r[9]),economy:num(r[10]),costPerKm:num(r[11]),note:r[12]||'',title:`${r[7]||'加油'} ${r[8]||''}`.trim(),createdAt:r[13]||'',updatedAt:r[14]||''}));
     const customCategories={};
     const items=raw.settings.map(r=>r[16]).filter(Boolean).map(name=>({name:String(name),category:customCategories[name]||categorize(name),common:['機油','齒輪油','空濾','火星塞','冷卻液','煞車油（前）','煞車油（後）'].includes(String(name))}));
@@ -71,9 +72,23 @@
     if(p.additive){const mRow=nextRow(raw.maintenance),dRow=nextRow(raw.details),mId=makeId('MNT'),m=[p.date,num(p.mileage),'保養','汽油精',p.additiveSpec||'',num(p.additiveAmount),p.station||'中油','已完成','隨本次加油加入汽油精',mId,time,time,'PWA',false],d=[`${makeId('DTL')}-1`,mId,'汽油精','',p.additiveSpec||'',time,false];data.push({range:`${q(cfg.sheets.maintenance)}!A${mRow}:N${mRow}`,values:[m]},{range:`${q(cfg.sheets.details)}!A${dRow}:G${dRow}`,values:[d]});maintenanceResult={mRow,dRow,m,d}}
     await batchValues(data);raw.fuel[row-2]=fuel;if(maintenanceResult){raw.maintenance[maintenanceResult.mRow-2]=maintenanceResult.m;raw.details[maintenanceResult.dRow-2]=maintenanceResult.d}await recomputeFuelMetrics();return{id,data:normalize()};
   }
+  async function updateMaintenance(p){
+    const i=raw.maintenance.findIndex(r=>String(r[9])===String(p.id));if(i<0)throw new Error('找不到要更新的保養紀錄。');
+    const old=raw.maintenance[i],time=nowIso(),items=p.items||[],main=[p.date,num(p.mileage),p.type||'保養',items.join('、'),p.spec||'',num(p.amount),p.store||'',old[7]||'已完成',p.note||'',old[9],old[10]||time,time,old[12]||'PWA',bool(old[13])];
+    const detailIndexes=[];raw.details.forEach((r,index)=>{if(String(r[1])===String(p.id)&&!bool(r[6]))detailIndexes.push(index)});
+    const detailRow=nextRow(raw.details),details=items.map((item,index)=>[`${makeId('DTL')}-${index+1}`,p.id,item,'',p.spec||'',time,false]);
+    const data=[{range:`${q(cfg.sheets.maintenance)}!A${i+2}:N${i+2}`,values:[main]},...detailIndexes.map(index=>({range:`${q(cfg.sheets.details)}!G${index+2}`,values:[[true]]}))];
+    if(details.length)data.push({range:`${q(cfg.sheets.details)}!A${detailRow}:G${detailRow+details.length-1}`,values:details});
+    await batchValues(data);raw.maintenance[i]=main;detailIndexes.forEach(index=>raw.details[index][6]=true);details.forEach((r,index)=>raw.details[detailRow-2+index]=r);return{id:p.id,data:normalize()};
+  }
+  async function updateFuel(p){
+    const i=raw.fuel.findIndex(r=>String(r[0])===String(p.id));if(i<0)throw new Error('找不到要更新的加油紀錄。');
+    const old=raw.fuel[i],time=nowIso(),liters=num(p.liters),fuel=[old[0],p.date,num(p.mileage),liters,num(p.amount),liters?num(p.amount)/liters:0,Boolean(p.fullTank),p.station||'中油',p.grade||'95 無鉛汽油','','','',p.note||'',old[13]||time,time,old[15]||'PWA',bool(old[16])];
+    await batchValues([{range:`${q(cfg.sheets.fuel)}!A${i+2}:Q${i+2}`,values:[fuel]}]);raw.fuel[i]=fuel;await recomputeFuelMetrics();return{id:p.id,data:normalize()};
+  }
   async function archive(kind,id,archived=true){
     const rows=kind==='fuel'?raw.fuel:raw.maintenance,idIndex=kind==='fuel'?0:9,archiveIndex=kind==='fuel'?16:13,sheet=kind==='fuel'?cfg.sheets.fuel:cfg.sheets.maintenance,i=rows.findIndex(r=>String(r[idIndex])===String(id));if(i<0)throw new Error('找不到紀錄。');const row=i+2;await batchValues([{range:`${q(sheet)}!${col(archiveIndex+1)}${row}`,values:[[archived]]}]);rows[i][archiveIndex]=archived;if(kind==='fuel')await recomputeFuelMetrics();return normalize();
   }
   function disconnect(){const oldToken=token;token='';tokenExpiresAt=0;if(oldToken&&window.google?.accounts?.oauth2&&tokenClient)try{google.accounts.oauth2.revoke(oldToken,()=>{})}catch(_){}}
-  window.MMBCUSheets={configured,authorize,loadAll,createMaintenance,createFuel,archive,disconnect,categorize};
+  window.MMBCUSheets={configured,authorize,loadAll,createMaintenance,createFuel,updateMaintenance,updateFuel,archive,disconnect,categorize};
 })();

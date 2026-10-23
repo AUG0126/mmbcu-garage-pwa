@@ -7,6 +7,7 @@
 - PWA App Shell、Manifest、Service Worker、離線頁面已建立。
 - 首頁、紀錄、提醒、統計、保養新增與加油新增已完成正式版。
 - v1.0.1 提供 Android／Pixel 的 APP 內安裝入口，公開 App Shell 供 WebAPK 取得安裝素材。
+- v1.1.2 可由歷史紀錄詳細頁編輯或補充資料，並更新原紀錄而不建立重複項目。
 - IndexedDB 快取、草稿與待同步佇列已建立。
 - Google Sheets API 與 OAuth 網頁用戶端已完成設定；正式站可由測試使用者授權連接試算表。
 - 未登入且沒有本機快取時顯示空白狀態，不打包任何車況或紀錄；Google 存取權杖不會持久化保存。
