@@ -7,14 +7,16 @@
 - PWA App Shell、Manifest、Service Worker、離線頁面已建立。
 - 首頁、紀錄、提醒、統計、保養新增與加油新增已完成第一版。
 - IndexedDB 快取、草稿與待同步佇列已建立。
-- Google Sheets API 介面已建立，但 `dist/config.js` 的 `googleClientId` 尚待 Google OAuth 用戶端建立後填入。
-- 在 OAuth 完成前，網站使用不含正式私人資料的預覽資料。
+- Google Sheets API 與 OAuth 網頁用戶端已完成設定；正式站可由測試使用者授權連接試算表。
+- 未登入時使用不含正式私人資料的預覽／快取資料；Google 存取權杖不會持久化保存。
 - 現有 Apps Script v4 保持不動，可繼續作為備用。
 
 ## 資料目標
 
 - 測試試算表：`MMBCU GARAGE_APP測試版_2026-10-23`
 - 試算表 ID 已寫入 `dist/config.js`。
+- Google Cloud 專案：`mmbcu-garage-pwa-20261023`。
+- 正式私人 PWA：`https://mmbcu-garage-pwa.aware-chick-0240.chatgpt.site`。
 - 正式資料不會打包進靜態網站原始碼。
 
 ## 本機預覽
