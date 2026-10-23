@@ -30,7 +30,7 @@
     ],preferences:{station:'中油',grade:'95 無鉛汽油'},syncedAt:null
   };
   const state={data:structuredClone(DEMO),connected:false,demo:true,view:'home',recordKind:'all',recordYear:'all',recordSort:'desc',search:'',entryKind:'maintenance',selectedItems:new Set(),queue:[],draft:null};
-  let db;
+  let db,installPrompt=null;
 
   function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('mmbcu-garage',1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('queue'))d.createObjectStore('queue',{keyPath:'queueId'})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
   function idbGet(store,key){return new Promise((resolve,reject)=>{const r=db.transaction(store).objectStore(store).get(key);r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error)})}
@@ -40,7 +40,7 @@
   function queueAll(){return new Promise((resolve,reject)=>{const r=db.transaction('queue').objectStore('queue').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
 
   async function boot(){
-    bind();setDefaults();
+    setupInstallPrompt();bind();setDefaults();
     try{await openDb();const cached=await idbGet('kv','payload');if(cached){state.data=cached;state.demo=!cached.live}state.queue=await queueAll();const draft=await idbGet('kv','draft');if(draft)state.draft=draft}catch(e){console.warn('Local cache unavailable',e)}
     renderAll();setTimeout(()=>$('#splash').classList.add('hide'),880);
     if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
@@ -54,6 +54,7 @@
     $$('[data-close-entry]').forEach(b=>b.onclick=()=>closeEntry());
     $('#settingsButton').onclick=()=>$('#settingsDialog').showModal();$$('[data-close-settings]').forEach(b=>b.onclick=()=>$('#settingsDialog').close());
     $('#connectButton').onclick=connect;$('#settingsConnectButton').onclick=connect;$('#syncButton').onclick=refresh;$('#retryQueueButton').onclick=syncQueue;
+    $('#installButton').onclick=installApp;$('#settingsInstallButton').onclick=installApp;
     $('#recordSearch').oninput=e=>{state.search=e.target.value.trim().toLowerCase();renderRecords()};
     $('#recordKinds').onclick=e=>{const b=e.target.closest('[data-kind]');if(!b)return;state.recordKind=b.dataset.kind;$$('#recordKinds .chip').forEach(x=>x.classList.toggle('active',x===b));renderRecords()};
     $('#recordYear').onchange=e=>{state.recordYear=e.target.value;renderRecords()};$('#recordSort').onchange=e=>{state.recordSort=e.target.value;renderRecords()};
@@ -63,6 +64,27 @@
     ['liters','fuelAmount'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',renderUnitPrice));
     $('#detailDialog').addEventListener('click',e=>{if(e.target===$('#detailDialog'))$('#detailDialog').close()});
     $('#defaultStation').onchange=savePreferences;$('#defaultGrade').onchange=savePreferences;
+  }
+  function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
+  function setupInstallPrompt(){
+    window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();installPrompt=e;updateInstallUI()});
+    window.addEventListener('appinstalled',()=>{installPrompt=null;updateInstallUI();toast('MMBCU GARAGE 已安裝到手機')});
+    updateInstallUI();
+  }
+  function updateInstallUI(){
+    const installed=isStandalone(),banner=$('#installBanner'),status=$('#installStatus'),button=$('#settingsInstallButton');
+    if(!banner||!status||!button)return;
+    banner.hidden=installed||!installPrompt;
+    status.textContent=installed?'已安裝為手機 APP':installPrompt?'可以安裝到主畫面':'若未出現安裝按鈕，請使用 Chrome 選單的「安裝應用程式」';
+    button.hidden=installed;
+    button.textContent=installPrompt?'安裝到手機':'查看安裝方式';
+  }
+  async function installApp(){
+    if(isStandalone()){toast('已經以手機 APP 模式開啟');return}
+    if(!installPrompt){toast('請開啟 Chrome 選單，選擇「安裝應用程式」');return}
+    installPrompt.prompt();
+    const choice=await installPrompt.userChoice;
+    if(choice.outcome==='accepted'){installPrompt=null;updateInstallUI()}else toast('已取消安裝，可隨時再試');
   }
   function setDefaults(){const d=today();$('[name="date"]').value=d;$('[name="fuelDate"]').value=d}
   function navigate(view){state.view=view;$$('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===view));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===view));$('#mainContent').focus({preventScroll:true});scrollTo({top:0,behavior:'smooth'});if(view==='records')renderRecords();if(view==='reminders')renderReminders();if(view==='stats')renderStats()}
