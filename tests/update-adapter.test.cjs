@@ -12,7 +12,7 @@ const fixtures = {
 };
 
 const google = {accounts:{oauth2:{initTokenClient({callback}){return{requestAccessToken(){callback({access_token:'test',expires_in:3600})}}}}}};
-const window = {MMBCU_CONFIG:{googleClientId:'client',spreadsheetId:'sheet',sheets:{maintenance:'保養',details:'明細',fuel:'加油',settings:'設定'}},google};
+const window = {MMBCU_CONFIG:{googleClientId:'client',spreadsheetId:'sheet',sheets:{maintenance:'保養',details:'明細',fuel:'加油',settings:'設定',expenses:'其他支出',dateReminders:'日期提醒'}},google};
 const context = {
   window,google,console,URLSearchParams,crypto:{randomUUID},
   fetch:async(url,options={})=>{
@@ -51,5 +51,17 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),context,{fil
   assert.equal(updatedFuel.unitPrice,32);
   assert.equal(updatedFuel.note,'加油後補');
   assert.equal(updatedFuel.fullTank,false);
+
+  const expense=await api.createExpense({id:'EXP-1',date:'2026-10-24',category:'保險',title:'年度強制險',amount:1200,store:'保險公司',note:'測試',insurer:'測試產險',policyNumber:'P-001',coverage:['強制險','第三人責任險'],insuranceStart:'2026-10-24',insuranceEnd:'2027-10-23',reminderDays:30});
+  const createdExpense=expense.data.records.find(r=>r.id==='EXP-1');
+  assert.equal(createdExpense.category,'保險');
+  assert.deepEqual(Array.from(createdExpense.coverage),['強制險','第三人責任險']);
+  assert.equal(expense.data.dateReminders.length,1);
+  assert.ok(writes.at(-1).data.some(x=>x.range.includes("'其他支出'!A2:Q2")));
+  assert.ok(writes.at(-1).data.some(x=>x.range.includes("'日期提醒'!A2:K2")));
+
+  const changedExpense=await api.updateExpense({...createdExpense,date:'2026-10-25',amount:1300,insuranceEnd:'2027-10-24',reminderDays:60});
+  assert.equal(changedExpense.data.records.find(r=>r.id==='EXP-1').amount,1300);
+  assert.equal(changedExpense.data.dateReminders[0].warningDays,60);
   console.log('update-adapter tests passed');
 })().catch(error=>{console.error(error);process.exitCode=1});
