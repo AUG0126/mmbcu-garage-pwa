@@ -1,7 +1,7 @@
 (function(){
   const cfg=window.MMBCU_CONFIG;
   const API='https://sheets.googleapis.com/v4/spreadsheets/';
-  let token='',tokenExpiresAt=0,tokenClient=null,raw={maintenance:[],details:[],fuel:[],settings:[],expenses:[],dateReminders:[]};
+  let token='',tokenExpiresAt=0,tokenClient=null,gridRows=null,raw={maintenance:[],details:[],fuel:[],settings:[],expenses:[],dateReminders:[]};
   const q=s=>`'${String(s).replaceAll("'","''")}'`;
   const col=n=>{let x=n,s='';while(x){x--;s=String.fromCharCode(65+x%26)+s;x=Math.floor(x/26)}return s};
   const nowIso=()=>new Date().toISOString();
@@ -50,7 +50,10 @@
     return normalize();
   }
   function nextRow(rows){let last=0;rows.forEach((r,i)=>{if(r[0]!==''&&r[0]!=null)last=i+1});return last+2}
-  async function batchValues(data){return request('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'USER_ENTERED',data})})}
+  function rangeTarget(a1){const match=String(a1).match(/^'((?:''|[^'])+)'![A-Z]+\d+(?::[A-Z]+(\d+))?$/i),single=String(a1).match(/^'((?:''|[^'])+)'![A-Z]+(\d+)$/i);if(match)return{sheet:match[1].replaceAll("''","'"),row:Number(match[2]||String(a1).match(/\d+$/)?.[0]||0)};if(single)return{sheet:single[1].replaceAll("''","'"),row:Number(single[2])};return null}
+  async function loadGridRows(){if(gridRows)return gridRows;const body=await request('?fields=sheets(properties(sheetId,title,gridProperties(rowCount)))');gridRows=new Map((body.sheets||[]).map(s=>[s.properties?.title,{sheetId:s.properties?.sheetId,rowCount:num(s.properties?.gridProperties?.rowCount)}]));return gridRows}
+  async function ensureGridCapacity(data){const needed=new Map();data.forEach(entry=>{const target=rangeTarget(entry.range);if(target)needed.set(target.sheet,Math.max(needed.get(target.sheet)||0,target.row))});if(!needed.size)return;const grids=await loadGridRows(),requests=[];needed.forEach((required,title)=>{const sheet=grids.get(title);if(!sheet||required<=sheet.rowCount)return;const length=Math.max(500,required-sheet.rowCount);requests.push({appendDimension:{sheetId:sheet.sheetId,dimension:'ROWS',length}});sheet.rowCount+=length});if(requests.length)await request(':batchUpdate',{method:'POST',body:JSON.stringify({requests})})}
+  async function batchValues(data){await ensureGridCapacity(data);return request('/values:batchUpdate',{method:'POST',body:JSON.stringify({valueInputOption:'USER_ENTERED',data})})}
   async function recomputeFuelMetrics(){
     const active=raw.fuel.map((r,i)=>({r,sheetRow:i+2})).filter(x=>!bool(x.r[16])&&date(x.r[1])&&num(x.r[2])>0).sort((a,b)=>date(a.r[1]).localeCompare(date(b.r[1]))||num(a.r[2])-num(b.r[2]));
     raw.fuel.forEach(r=>{r[9]='';r[10]='';r[11]=''});

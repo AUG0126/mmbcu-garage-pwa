@@ -4,6 +4,7 @@ const vm = require('node:vm');
 const { randomUUID } = require('node:crypto');
 
 const writes = [];
+const gridWrites = [];
 const fixtures = {
   maintenance: [[],['2026/10/08',22750,'維修','鈉離子電瓶','NA+ NaCR7/B',1880,'二輪','已完成','原備註','MNT-1','2026-10-08T00:00:00Z','2026-10-08T00:00:00Z','PWA',false]],
   details: [['DTL-1','MNT-1','鈉離子電瓶','','NA+ NaCR7/B','2026-10-08T00:00:00Z',false]],
@@ -17,6 +18,15 @@ const context = {
   window,google,console,URLSearchParams,crypto:{randomUUID},
   fetch:async(url,options={})=>{
     if(String(url).includes('values:batchGet'))return{ok:true,status:200,json:async()=>({valueRanges:[{values:fixtures.maintenance},{values:fixtures.details},{values:fixtures.fuel},{values:fixtures.settings}]})};
+    if(String(url).includes('?fields=sheets('))return{ok:true,status:200,json:async()=>({sheets:[
+      {properties:{sheetId:1,title:'保養',gridProperties:{rowCount:2}}},
+      {properties:{sheetId:2,title:'明細',gridProperties:{rowCount:2}}},
+      {properties:{sheetId:3,title:'加油',gridProperties:{rowCount:500}}},
+      {properties:{sheetId:4,title:'設定',gridProperties:{rowCount:100}}},
+      {properties:{sheetId:5,title:'其他支出',gridProperties:{rowCount:500}}},
+      {properties:{sheetId:6,title:'日期提醒',gridProperties:{rowCount:200}}}
+    ]})};
+    if(String(url).includes(':batchUpdate')&&!String(url).includes('/values:batchUpdate')){gridWrites.push(JSON.parse(options.body));return{ok:true,status:200,json:async()=>({})}}
     writes.push(JSON.parse(options.body));return{ok:true,status:200,json:async()=>({})};
   }
 };
@@ -38,6 +48,8 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),context,{fil
   assert.equal(updatedMaintenance.note,'後補完成');
   assert.ok(writes.at(-1).data.some(x=>x.range.includes("'保養'!A3:N3")));
   assert.ok(writes.at(-1).data.some(x=>x.range.includes("'明細'!G2")));
+  assert.ok(gridWrites.some(batch=>batch.requests.some(x=>x.appendDimension?.sheetId===1)),'maintenance sheet should auto-expand before row 3 is written');
+  assert.ok(gridWrites.some(batch=>batch.requests.some(x=>x.appendDimension?.sheetId===2)),'details sheet should auto-expand before row 3 is written');
 
   const beforeSimpleUpdate=writes.length;
   await api.updateMaintenance({id:'MNT-1',date:'2026-10-10',mileage:22770,type:'維修',items:['鈉離子電瓶','電瓶檢查'],spec:'新規格',amount:1900,store:'新店家',note:'只改里程'});
