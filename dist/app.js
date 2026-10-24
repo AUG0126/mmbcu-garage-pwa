@@ -17,7 +17,7 @@
       {item:'冷卻液',pattern:'冷卻液|水箱水',intervalKm:10000,warningKm:800,intervalMonths:12,warningDays:30,enabled:true}
     ],dateReminders:[],preferences:{station:'中油',grade:'95 無鉛汽油'},syncedAt:null
   };
-  const state={data:structuredClone(DEMO),connected:false,demo:true,view:'home',recordKind:'all',recordYear:'all',recordSort:'desc',search:'',entryKind:'maintenance',editingId:null,selectedItems:new Set(),queue:[],draft:null};
+  const state={data:structuredClone(DEMO),connected:false,demo:true,view:'home',recordKind:'all',recordYear:'all',recordSort:'desc',search:'',entryKind:'maintenance',editingId:null,selectedItems:new Set(),pendingCommonItems:new Set(),pendingNewItems:new Set(),autoSyncing:false,lastAutoSyncAt:0,queue:[],draft:null};
   let db,installPrompt=null;
 
   function openDb(){return new Promise((resolve,reject)=>{const req=indexedDB.open('mmbcu-garage',1);req.onupgradeneeded=()=>{const d=req.result;if(!d.objectStoreNames.contains('kv'))d.createObjectStore('kv');if(!d.objectStoreNames.contains('queue'))d.createObjectStore('queue',{keyPath:'queueId'})};req.onsuccess=()=>{db=req.result;resolve(db)};req.onerror=()=>reject(req.error)})}
@@ -32,8 +32,10 @@
     try{await openDb();const cached=await idbGet('kv','payload');if(cached){state.data=cached;state.demo=!cached.live}state.queue=await queueAll();const draft=await idbGet('kv','draft');if(draft)state.draft=draft}catch(e){console.warn('Local cache unavailable',e)}
     renderAll();setTimeout(()=>$('#splash').classList.add('hide'),880);
     if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').catch(console.warn);
-    window.addEventListener('online',()=>{setConnection('pending','網路已恢復 · 可重新同步');if(state.connected)syncQueue()});
+    window.addEventListener('online',()=>{setConnection('pending','網路已恢復 · 正在自動同步');state.connected?refresh({automatic:true}):attemptAutoSync('online')});
     window.addEventListener('offline',()=>setConnection('pending','離線模式 · 新增內容會保存在手機'));
+    document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-state.lastAutoSyncAt>60000){state.connected?refresh({automatic:true}):attemptAutoSync('resume')}});
+    if(navigator.onLine&&state.data.live)attemptAutoSync('open');
   }
   function bind(){
     $$('[data-nav]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.nav)));
@@ -48,7 +50,7 @@
     $('#recordYear').onchange=e=>{state.recordYear=e.target.value;renderRecords()};$('#recordSort').onchange=e=>{state.recordSort=e.target.value;renderRecords()};
     $('#statsPeriod').onchange=renderStats;$('#entryForm').addEventListener('submit',saveEntry);
     $('#itemSearch').oninput=e=>renderItemPicker(e.target.value.trim().toLowerCase());
-    $('#customItemButton').onclick=addCustomItem;$('#additiveToggle').onchange=e=>$('#additiveFields').hidden=!e.target.checked;
+    $('#customItemButton').onclick=addCustomItem;$('#manageCommonItemsButton').onclick=openCommonItemsManager;$$('[data-close-common-items]').forEach(b=>b.onclick=closeCommonItemsManager);$('#commonItemSearch').oninput=renderCommonItemsManager;$('#addManagedItemButton').onclick=addManagedItem;$('#commonItemsForm').addEventListener('submit',saveCommonItems);$('#additiveToggle').onchange=e=>$('#additiveFields').hidden=!e.target.checked;
     $('[name="expenseCategory"]').onchange=toggleInsuranceFields;
     ['liters','fuelAmount'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',renderUnitPrice));
     $('#detailDialog').addEventListener('click',e=>{if(e.target===$('#detailDialog'))$('#detailDialog').close()});
@@ -83,12 +85,17 @@
     setConnection('pending','正在連接 Google 帳號…');
     try{await MMBCUSheets.authorize('');state.connected=true;await refresh();toast('Google 試算表已連接')}catch(e){setConnection('error',e.message);toast(e.message)}
   }
-  async function refresh(){
+  async function attemptAutoSync(reason='open'){
+    if(state.autoSyncing||state.connected||!navigator.onLine||!state.data.live||!MMBCUSheets.configured())return;
+    state.autoSyncing=true;setConnection('pending',reason==='open'?'開啟 APP · 正在自動同步':'正在自動同步 Google 試算表…');
+    try{await MMBCUSheets.authorize('none');state.connected=true;await refresh({automatic:true})}catch(_){state.connected=false;setConnection('pending','已載入手機資料 · 點「連接」即可同步')}finally{state.autoSyncing=false}
+  }
+  async function refresh({automatic=false}={}){
     if(!state.connected){toast('目前使用快取／預覽資料');return}
     setConnection('pending','正在同步 Google 試算表…');
-    try{state.queue=await queueAll();const payload=mergeQueuedChanges(await MMBCUSheets.loadAll(),state.queue);payload.live=true;state.data=payload;state.demo=false;await idbSet('kv','payload',payload);renderAll();if(state.queue.length)await syncQueue();else setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))}catch(e){setConnection('error','同步失敗 · '+friendlyError(e));toast('仍保留手機中的資料，沒有被雲端舊資料覆蓋')}
+    try{state.queue=await queueAll();const payload=mergeQueuedChanges(await MMBCUSheets.loadAll(),state.queue);payload.live=true;state.data=payload;state.demo=false;state.lastAutoSyncAt=Date.now();await idbSet('kv','payload',payload);renderAll();if(state.queue.length)await syncQueue();else setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))}catch(e){setConnection('error','同步失敗 · '+friendlyError(e));if(!automatic)toast('仍保留手機中的資料，沒有被雲端舊資料覆蓋')}
   }
-  function renderAll(){renderHome();renderRecords();renderReminders();renderStats();renderItems();renderQueueStatus();$('#defaultStation').value=state.data.preferences?.station||'中油';$('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';if(state.demo)setConnection('pending','私人資料尚未連接 · 請連接你的 Google 帳號')}
+  function renderAll(){renderHome();renderRecords();renderReminders();renderStats();renderItems();renderCommonSettings();renderQueueStatus();$('#defaultStation').value=state.data.preferences?.station||'中油';$('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';if(state.demo)setConnection('pending','私人資料尚未連接 · 請連接你的 Google 帳號')}
   function activeRecords(){return state.data.records.filter(r=>!r.archived)}
   function currentMileage(){return Math.max(0,...activeRecords().map(r=>Number(r.mileage)||0))}
   function renderHome(){
@@ -125,6 +132,13 @@
   function toggleItem(item){state.selectedItems.has(item)?state.selectedItems.delete(item):state.selectedItems.add(item);renderItemPicker($('#itemSearch').value.trim().toLowerCase());saveDraft()}
   function renderSelectedItems(){$('#selectedItems').innerHTML=[...state.selectedItems].map(x=>`<span class="selected-token">${safe(x)} ×</span>`).join('')}
   function addCustomItem(){const name=prompt('請輸入新的保養或維修項目名稱：')?.trim();if(!name)return;if(!state.data.items.some(x=>x.name===name))state.data.items.push({name,category:MMBCUSheets.categorize(name),common:false,custom:true});state.selectedItems.add(name);renderItemPicker('');saveDraft()}
+  function commonItems(){return(state.data.items||[]).filter(x=>x.common)}
+  function renderCommonSettings(){const items=commonItems();$('#commonItemsCount').textContent=`${items.length}／8` ;$('#commonItemsPreview').innerHTML=items.length?items.map(x=>`<span>${safe(x.name)}</span>`).join(''):'<small>尚未選擇常用項目</small>'}
+  function openCommonItemsManager(){state.pendingCommonItems=new Set(commonItems().map(x=>x.name));state.pendingNewItems=new Set();$('#commonItemSearch').value='';renderCommonItemsManager();$('#settingsDialog').close();$('#commonItemsDialog').showModal()}
+  function closeCommonItemsManager(){$('#commonItemsDialog').close();$('#settingsDialog').showModal()}
+  function renderCommonItemsManager(){const query=$('#commonItemSearch').value.trim().toLowerCase(),items=[...(state.data.items||[])].filter(x=>!query||x.name.toLowerCase().includes(query)).sort((a,b)=>Number(state.pendingCommonItems.has(b.name))-Number(state.pendingCommonItems.has(a.name))||a.category.localeCompare(b.category,'zh-Hant')||a.name.localeCompare(b.name,'zh-Hant'));$('#commonItemsSelectedCount').textContent=`已選 ${state.pendingCommonItems.size}／8`;$('#commonItemsManager').innerHTML=items.map(x=>`<label class="common-item-option"><input type="checkbox" data-common-item="${safe(x.name)}" ${state.pendingCommonItems.has(x.name)?'checked':''}><span><strong>${safe(x.name)}</strong><small>${safe(x.category)}</small></span></label>`).join('')||'<div class="empty-state">找不到項目</div>';$$('[data-common-item]',$('#commonItemsManager')).forEach(box=>box.onchange=()=>{if(box.checked&&state.pendingCommonItems.size>=8){box.checked=false;toast('常用項目最多 8 個');return}box.checked?state.pendingCommonItems.add(box.dataset.commonItem):state.pendingCommonItems.delete(box.dataset.commonItem);renderCommonItemsManager()})}
+  function addManagedItem(){const name=prompt('請輸入新的保養或維修項目名稱：')?.trim();if(!name)return;let item=state.data.items.find(x=>x.name===name);if(!item){item={name,category:MMBCUSheets.categorize(name),common:false,custom:true};state.data.items.push(item);state.pendingNewItems.add(name)}if(state.pendingCommonItems.size<8)state.pendingCommonItems.add(name);else toast('已新增項目，但常用項目最多 8 個');$('#commonItemSearch').value='';renderCommonItemsManager()}
+  async function saveCommonItems(e){e.preventDefault();if(!state.connected||!navigator.onLine){toast('請先連接 Google 帳號，才能儲存常用項目');return}const btn=$('#saveCommonItemsButton');btn.disabled=true;btn.textContent='儲存中…';try{const result=await MMBCUSheets.saveItemSettings([...state.pendingCommonItems],(state.data.items||[]).map(x=>x.name));state.data={...result.data,live:true,preferences:state.data.preferences};await idbSet('kv','payload',state.data);renderAll();$('#commonItemsDialog').close();toast('常用項目已同步到 Google 試算表')}catch(error){toast('儲存失敗：'+friendlyError(error))}finally{btn.disabled=false;btn.textContent='儲存常用項目'}}
   function configureEntry(kind,editing=false){state.entryKind=kind;$('#maintenanceFields').hidden=kind!=='maintenance';$('#fuelFields').hidden=kind!=='fuel';$('#expenseFields').hidden=kind!=='expense';['date','mileage','amount'].forEach(name=>$(`[name="${name}"]`).required=kind==='maintenance');['fuelDate','fuelMileage','liters','fuelAmount'].forEach(name=>$(`[name="${name}"]`).required=kind==='fuel');['expenseDate','expenseCategory','expenseTitle','expenseAmount'].forEach(name=>$(`[name="${name}"]`).required=kind==='expense');const labels={maintenance:['MAINTENANCE',editing?'編輯／補充保養資料':'新增保養／維修'],fuel:['FUEL LOG',editing?'編輯／補充加油資料':'新增加油'],expense:['OTHER COST',editing?'編輯／補充其他支出':'新增其他支出']}[kind];$('#formEyebrow').textContent=labels[0];$('#formTitle').textContent=labels[1];$('#saveEntryButton').textContent=editing?'儲存修改':'儲存紀錄';const additiveRow=$('#additiveToggle').closest('.toggle-row');additiveRow.hidden=editing&&kind==='fuel';if(editing&&kind==='fuel'){$('#additiveToggle').checked=false;$('#additiveFields').hidden=true}toggleInsuranceFields();$$('.extra-fields',$('#entryDialog')).forEach(x=>x.open=editing)}
   function toggleInsuranceFields(){$('#insuranceFields').hidden=$('[name="expenseCategory"]').value!=='保險'}
   function showEntry(){renderItemPicker('');$('#entryDialog').showModal();const card=$('#entryDialog .dialog-card');card.scrollLeft=0;card.scrollTop=0}

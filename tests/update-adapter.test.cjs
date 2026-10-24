@@ -48,6 +48,7 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),context,{fil
   assert.equal(updatedMaintenance.note,'後補完成');
   assert.ok(writes.at(-1).data.some(x=>x.range.includes("'保養'!A3:N3")));
   assert.ok(writes.at(-1).data.some(x=>x.range.includes("'明細'!G2")));
+  assert.ok(writes.at(-1).data.some(x=>x.range.includes("'設定'!Q2:R")),'new custom maintenance items should persist in settings');
   assert.ok(gridWrites.some(batch=>batch.requests.some(x=>x.appendDimension?.sheetId===1)),'maintenance sheet should auto-expand before row 3 is written');
   assert.ok(gridWrites.some(batch=>batch.requests.some(x=>x.appendDimension?.sheetId===2)),'details sheet should auto-expand before row 3 is written');
 
@@ -56,6 +57,12 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),context,{fil
   assert.equal(writes.length,beforeSimpleUpdate+1);
   assert.equal(writes.at(-1).data.length,1,'items/spec unchanged should only update the main row');
   assert.ok(writes.at(-1).data[0].range.includes("'保養'!A3:N3"));
+
+  const itemSettings=await api.saveItemSettings(['機油','電瓶檢查'],['機油','電瓶檢查']);
+  assert.equal(itemSettings.data.items.find(x=>x.name==='機油').common,true);
+  assert.equal(itemSettings.data.items.find(x=>x.name==='電瓶檢查').common,true);
+  assert.equal(itemSettings.data.items.find(x=>x.name==='鈉離子電瓶').common,false);
+  assert.ok(writes.at(-1).data.some(x=>x.range.includes("'設定'!Q2:R")),'common item selection should write to settings');
 
   const fuel=await api.updateFuel({id:'FUL-1',date:'2026-10-02',mileage:22610,liters:5,amount:160,fullTank:false,station:'中油',grade:'95 無鉛汽油',note:'加油後補'});
   const updatedFuel=fuel.data.records.find(r=>r.id==='FUL-1');
