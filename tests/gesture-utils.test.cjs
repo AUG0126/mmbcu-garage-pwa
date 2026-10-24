@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context={globalThis:{}};
+vm.runInNewContext(fs.readFileSync('dist/gesture-utils.js','utf8'),context,{filename:'gesture-utils.js'});
+const api=context.globalThis.MMBCUGestures;
+assert.equal(api.swipeIntent({startX:180,startY:100,endX:100,endY:108,duration:400}),'next');
+assert.equal(api.swipeIntent({startX:100,startY:100,endX:145,endY:103,duration:180}),'previous');
+assert.equal(api.swipeIntent({startX:100,startY:100,endX:150,endY:170,duration:160}),null);
+assert.equal(api.swipeIntent({startX:100,startY:100,endX:130,endY:103,duration:160}),null);
+assert.equal(api.nextRecordKind('all','next'),'maintenance');
+assert.equal(api.nextRecordKind('maintenance','next'),'repair');
+assert.equal(api.nextRecordKind('expense','next'),'expense');
+assert.equal(api.nextRecordKind('all','previous'),'all');
+console.log('gesture-utils tests passed');
