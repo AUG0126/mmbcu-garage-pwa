@@ -24,10 +24,10 @@
     if(!res.ok){if(res.status===401){token='';tokenExpiresAt=0}throw new Error(body.error?.message||`Google Sheets 回應 ${res.status}`)}
     return body;
   }
-  function trimRows(values){return (values||[]).filter(r=>r.some(v=>v!==''&&v!=null))}
+  function keepRows(values){return values||[]}
   function bool(v){return v===true||String(v).toLowerCase()==='true'}
   function num(v){const n=Number(v);return Number.isFinite(n)?n:0}
-  function date(v){if(!v)return'';const d=new Date(v);return Number.isNaN(d.valueOf())?String(v).slice(0,10):d.toISOString().slice(0,10)}
+  function date(v){if(!v)return'';const text=String(v).trim(),match=text.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);if(match)return`${match[1]}-${match[2].padStart(2,'0')}-${match[3].padStart(2,'0')}`;const d=new Date(v);return Number.isNaN(d.valueOf())?text.slice(0,10):`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
   function normalize(){
     const detailItems=new Map();raw.details.filter(r=>r[1]&&r[2]&&!bool(r[6])).forEach(r=>{const id=String(r[1]);if(!detailItems.has(id))detailItems.set(id,[]);detailItems.get(id).push(String(r[2]))});
     const maintenance=raw.maintenance.filter(r=>r[0]&&!bool(r[13])).map(r=>{const id=String(r[9]),title=r[3]||'未命名項目';return{kind:'maintenance',id:r[9],date:date(r[0]),mileage:num(r[1]),type:r[2]||'保養',title,spec:r[4]||'',amount:num(r[5]),store:r[6]||'',status:r[7]||'已完成',note:r[8]||'',items:detailItems.get(id)||String(title).split('、').map(x=>x.trim()).filter(Boolean),createdAt:r[10]||'',updatedAt:r[11]||''}});
@@ -44,7 +44,7 @@
     const ranges=[`${q(cfg.sheets.maintenance)}!A2:N`,`${q(cfg.sheets.details)}!A2:G`,`${q(cfg.sheets.fuel)}!A2:Q`,`${q(cfg.sheets.settings)}!A2:R`];
     const params=new URLSearchParams();ranges.forEach(r=>params.append('ranges',r));params.set('valueRenderOption','UNFORMATTED_VALUE');params.set('dateTimeRenderOption','FORMATTED_STRING');
     const body=await request(`/values:batchGet?${params}`);
-    raw.maintenance=trimRows(body.valueRanges?.[0]?.values);raw.details=trimRows(body.valueRanges?.[1]?.values);raw.fuel=trimRows(body.valueRanges?.[2]?.values);raw.settings=trimRows(body.valueRanges?.[3]?.values);
+    raw.maintenance=keepRows(body.valueRanges?.[0]?.values);raw.details=keepRows(body.valueRanges?.[1]?.values);raw.fuel=keepRows(body.valueRanges?.[2]?.values);raw.settings=keepRows(body.valueRanges?.[3]?.values);
     return normalize();
   }
   function nextRow(rows){let last=0;rows.forEach((r,i)=>{if(r[0]!==''&&r[0]!=null)last=i+1});return last+2}
@@ -76,10 +76,10 @@
     const i=raw.maintenance.findIndex(r=>String(r[9])===String(p.id));if(i<0)throw new Error('找不到要更新的保養紀錄。');
     const old=raw.maintenance[i],time=nowIso(),items=p.items||[],main=[p.date,num(p.mileage),p.type||'保養',items.join('、'),p.spec||'',num(p.amount),p.store||'',old[7]||'已完成',p.note||'',old[9],old[10]||time,time,old[12]||'PWA',bool(old[13])];
     const detailIndexes=[];raw.details.forEach((r,index)=>{if(String(r[1])===String(p.id)&&!bool(r[6]))detailIndexes.push(index)});
-    const detailRow=nextRow(raw.details),details=items.map((item,index)=>[`${makeId('DTL')}-${index+1}`,p.id,item,'',p.spec||'',time,false]);
-    const data=[{range:`${q(cfg.sheets.maintenance)}!A${i+2}:N${i+2}`,values:[main]},...detailIndexes.map(index=>({range:`${q(cfg.sheets.details)}!G${index+2}`,values:[[true]]}))];
-    if(details.length)data.push({range:`${q(cfg.sheets.details)}!A${detailRow}:G${detailRow+details.length-1}`,values:details});
-    await batchValues(data);raw.maintenance[i]=main;detailIndexes.forEach(index=>raw.details[index][6]=true);details.forEach((r,index)=>raw.details[detailRow-2+index]=r);return{id:p.id,data:normalize()};
+    const activeDetails=detailIndexes.map(index=>raw.details[index]),sameDetails=activeDetails.length===items.length&&activeDetails.every((r,index)=>String(r[2])===String(items[index])&&String(r[4]||'')===String(p.spec||''));
+    const data=[{range:`${q(cfg.sheets.maintenance)}!A${i+2}:N${i+2}`,values:[main]}];let detailRow=0,details=[];
+    if(!sameDetails){detailRow=nextRow(raw.details);details=items.map((item,index)=>[`${makeId('DTL')}-${index+1}`,p.id,item,'',p.spec||'',time,false]);data.push(...detailIndexes.map(index=>({range:`${q(cfg.sheets.details)}!G${index+2}`,values:[[true]]})));if(details.length)data.push({range:`${q(cfg.sheets.details)}!A${detailRow}:G${detailRow+details.length-1}`,values:details})}
+    await batchValues(data);raw.maintenance[i]=main;if(!sameDetails){detailIndexes.forEach(index=>raw.details[index][6]=true);details.forEach((r,index)=>raw.details[detailRow-2+index]=r)}return{id:p.id,data:normalize()};
   }
   async function updateFuel(p){
     const i=raw.fuel.findIndex(r=>String(r[0])===String(p.id));if(i<0)throw new Error('找不到要更新的加油紀錄。');
