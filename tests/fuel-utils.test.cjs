@@ -1,0 +1,15 @@
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const vm=require('node:vm');
+const context={globalThis:{},Intl};
+vm.runInNewContext(fs.readFileSync('dist/fuel-utils.js','utf8'),context,{filename:'fuel-utils.js'});
+const api=context.globalThis.MMBCUFuel;
+assert.equal(api.guidance([]).title,'尚無加油紀錄');
+const first=[{id:'a',kind:'fuel',date:'2026-10-01',mileage:1000,fullTank:true,economy:0}];
+assert.equal(api.guidance(first).title,'還需要下一次滿油紀錄');
+const valid=[...first,{id:'b',kind:'fuel',date:'2026-10-20',mileage:1200,fullTank:true,economy:30}];
+assert.equal(api.guidance(valid).validCount,1);
+assert.equal(api.validateEntry({kind:'fuel',date:'2026-10-10',mileage:900},valid).ok,false);
+assert.equal(api.validateEntry({kind:'fuel',date:'2026-10-10',mileage:1100},valid).ok,true);
+assert.equal(api.entryHint({kind:'fuel',date:'2026-11-01',mileage:1400,fullTank:true},valid).tone,'ok');
+console.log('fuel-utils tests passed');

@@ -13,6 +13,24 @@
     const prefix=periodPrefix(period,anchorDate);
     return (records||[]).filter(record=>period==='all'||String(record.date||'').startsWith(prefix));
   }
+  function shiftAnchor(period,anchorDate,step=-1){
+    const {year,month}=anchorParts(anchorDate);
+    if(period==='month'){
+      const shifted=new Date(year,month-1+step,1);
+      return `${shifted.getFullYear()}-${pad(shifted.getMonth()+1)}-01`;
+    }
+    if(period==='year')return `${year+step}-01-01`;
+    return String(anchorDate||'');
+  }
+  function periodLabel(period,anchorDate){
+    const {year,month}=anchorParts(anchorDate);
+    return period==='month'?`${year} 年 ${month} 月`:period==='year'?`${year} 年`:'全部期間';
+  }
+  function comparison(records,period,anchorDate){
+    if(period==='all')return null;
+    const current=filterRecords(records,period,anchorDate).filter(record=>record.type!=='購車成本').reduce(sumAmount,0),previousAnchor=shiftAnchor(period,anchorDate,-1),previous=filterRecords(records,period,previousAnchor).filter(record=>record.type!=='購車成本').reduce(sumAmount,0),difference=current-previous;
+    return{current,previous,difference,percent:previous?difference/previous*100:null,previousAnchor};
+  }
   function trendBuckets(records,period,anchorDate){
     const {year,month}=anchorParts(anchorDate),rows=(records||[]).filter(record=>record.type!=='購車成本');
     let buckets=[];
@@ -33,6 +51,7 @@
     return{title:'每年支出',hint:'不含購車成本・點選年份查看',buckets:buckets.map(withAmount)};
   }
   function withAmount(bucket){return{...bucket,amount:bucket.rows.reduce((sum,row)=>sum+Number(row.amount||0),0)}}
+  function sumAmount(sum,row){return sum+Number(row.amount||0)}
   function periodDistance(allRecords,periodRecords,period,anchorDate){
     const mileageRows=(allRecords||[]).filter(record=>record.kind!=='expense'&&Number(record.mileage)>0);
     if(period==='all')return mileageRows.length?Math.max(...mileageRows.map(record=>Number(record.mileage))):null;
@@ -45,5 +64,5 @@
     if(scoped.length>1&&maximum>minimum)return maximum-minimum;
     return null;
   }
-  root.MMBCUAnalytics={filterRecords,trendBuckets,periodDistance,periodPrefix};
+  root.MMBCUAnalytics={filterRecords,trendBuckets,periodDistance,periodPrefix,shiftAnchor,periodLabel,comparison};
 })(typeof window!=='undefined'?window:globalThis);
