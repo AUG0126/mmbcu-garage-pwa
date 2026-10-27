@@ -3,16 +3,35 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#090d10">
+  <meta name="theme-color" content="#070b0e">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="MMBCU GARAGE：個人機車保養、加油、油耗與提醒紀錄。">
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=1.5.0-r2">
+  <link rel="stylesheet" href="./styles.css?v=1.6.0">
   <title>MMBCU GARAGE</title>
 </head>
 <body>
+  <svg class="icon-sprite" aria-hidden="true">
+    <symbol id="icon-home" viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5V21h-6v-6H9v6H3z"/></symbol>
+    <symbol id="icon-records" viewBox="0 0 24 24"><path d="M5 4h14v16H5zM8 8h8M8 12h8M8 16h6"/></symbol>
+    <symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="icon-chart" viewBox="0 0 24 24"><path d="M5 19V9M10 19V5M15 19v-7M20 19V3"/></symbol>
+    <symbol id="icon-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="icon-settings" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/></symbol>
+    <symbol id="icon-service" viewBox="0 0 24 24"><path d="m5 19 7-7M14.5 5.5l4 4M13 4l7 7-3 3-7-7zM4 20l3-1-2-2z"/></symbol>
+    <symbol id="icon-repair" viewBox="0 0 24 24"><path d="M14 6a5 5 0 0 0-6.7 6.7L3 17l4 4 4.3-4.3A5 5 0 0 0 18 10l-3 3-4-4z"/></symbol>
+    <symbol id="icon-mod" viewBox="0 0 24 24"><path d="M4 17h12l4-5-4-5H4l4 5zM7 12h9"/></symbol>
+    <symbol id="icon-fuel" viewBox="0 0 24 24"><path d="M5 21V4h10v17M3 21h14M7 7h6v5H7zM15 8h2l3 3v7a2 2 0 0 1-4 0v-3"/></symbol>
+    <symbol id="icon-wallet" viewBox="0 0 24 24"><path d="M4 6h15v13H4zM4 9h16v7h-6a3 3 0 0 1 0-6h6M15 13h.01"/></symbol>
+    <symbol id="icon-shield" viewBox="0 0 24 24"><path d="M12 3 20 6v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6zM9 12l2 2 4-5"/></symbol>
+    <symbol id="icon-ticket" viewBox="0 0 24 24"><path d="M4 6h16v4a2 2 0 0 0 0 4v4H4v-4a2 2 0 0 0 0-4zM9 6v12"/></symbol>
+    <symbol id="icon-parking" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M10 17V7h4a3 3 0 0 1 0 6h-4"/></symbol>
+    <symbol id="icon-helmet" viewBox="0 0 24 24"><path d="M4 14a8 8 0 1 1 16 0v3h-7l-2-3zM4 14h7"/></symbol>
+    <symbol id="icon-car" viewBox="0 0 24 24"><path d="m5 15 2-6h10l2 6M3 15h18v4h-3M6 19H3v-4M7 15h.01M17 15h.01"/></symbol>
+    <symbol id="icon-other" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  </svg>
   <div id="splash" class="splash" aria-hidden="true">
     <div class="splash-mark">
       <span class="eye eye-left"></span><span class="headlamp"></span><span class="eye eye-right"></span>
@@ -23,11 +42,12 @@
 
   <div class="app-shell">
     <header class="topbar">
-      <div>
+      <div class="brand-lockup">
         <p class="eyebrow">PRIVATE MACHINE LOG</p>
         <h1>MMBCU <span>GARAGE</span></h1>
+        <small>NIGHT SPEC / TAIPEI</small>
       </div>
-      <button id="settingsButton" class="icon-button" aria-label="開啟設定">⚙</button>
+      <button id="settingsButton" class="icon-button" aria-label="開啟設定"><svg class="glyph"><use href="#icon-settings"></use></svg></button>
     </header>
 
     <div id="connectionStrip" class="connection-strip pending" role="status">
@@ -44,11 +64,24 @@
     <main id="mainContent" tabindex="-1">
       <section class="screen active" data-screen="home" aria-labelledby="homeTitle">
         <h2 id="homeTitle" class="sr-only">首頁</h2>
-        <article class="odometer-card">
+        <article class="odometer-card machine-hero">
+          <div class="machine-visual" aria-hidden="true">
+            <svg viewBox="0 0 620 220" role="presentation">
+              <defs><linearGradient id="bodyMetal" x1="0" x2="1"><stop stop-color="#f0f2f2"/><stop offset=".48" stop-color="#7d898f"/><stop offset="1" stop-color="#d8dde0"/></linearGradient></defs>
+              <path class="bike-shadow" d="M84 181c64 24 362 25 461-2"/>
+              <circle class="wheel" cx="153" cy="164" r="52"/><circle class="wheel-hub" cx="153" cy="164" r="20"/>
+              <circle class="wheel" cx="478" cy="164" r="52"/><circle class="wheel-hub" cx="478" cy="164" r="20"/>
+              <path class="bike-black" d="M128 140 210 83h156l79 38 58 5 20 29H349l-55-37-72 40H117z"/>
+              <path class="bike-body" fill="url(#bodyMetal)" d="M222 78c44-35 137-41 200-19l39 25-13 47-91 7-62-27-104 39-42-12 39-44z"/>
+              <path class="bike-black" d="m369 57 37-33 44 7 24 42-24 11-31-30zM210 83l-38-21 18-14 76 17z"/>
+              <path class="top-box" d="m370 42 13-30h105l25 33-15 19H390z"/>
+              <path class="bike-line" d="m234 79 74 8 50 31M397 53l53 31M407 31h83"/>
+              <path class="amber-lamp" d="m203 91-38 18 31 8 28-20zM429 80l34 8-11 15-32-8z"/>
+            </svg>
+          </div>
+          <div class="hero-kicker"><span>MMBCU // SILVER SPEC</span><b>ACTIVE</b></div>
+          <div class="odometer-readout"><p>CURRENT ODOMETER</p><div><strong id="currentMileage">—</strong><span>km</span></div><small id="latestUpdate">最後更新 —</small></div>
           <div class="light-trace left"></div><div class="light-trace right"></div>
-          <p>CURRENT ODOMETER</p>
-          <div><strong id="currentMileage">—</strong><span>km</span></div>
-          <small id="latestUpdate">最後更新 —</small>
         </article>
 
         <section id="nextServiceCard" class="service-card"></section>
@@ -97,20 +130,20 @@
     </main>
 
     <nav class="bottom-nav" aria-label="主要導覽">
-      <button class="nav-item active" data-nav="home"><span>⌂</span><small>首頁</small></button>
-      <button class="nav-item" data-nav="records"><span>▤</span><small>紀錄</small></button>
-      <button id="addButton" class="add-button" aria-label="新增紀錄"><span>＋</span></button>
-      <button class="nav-item" data-nav="reminders"><span>◷</span><small>提醒</small><b id="navReminderBadge" hidden></b></button>
-      <button class="nav-item" data-nav="stats"><span>▥</span><small>統計</small></button>
+      <button class="nav-item active" data-nav="home"><svg class="glyph"><use href="#icon-home"></use></svg><small>首頁</small></button>
+      <button class="nav-item" data-nav="records"><svg class="glyph"><use href="#icon-records"></use></svg><small>紀錄</small></button>
+      <button id="addButton" class="add-button" aria-label="新增紀錄"><svg class="glyph"><use href="#icon-plus"></use></svg><span class="add-ring"></span></button>
+      <button class="nav-item" data-nav="reminders"><svg class="glyph"><use href="#icon-clock"></use></svg><small>提醒</small><b id="navReminderBadge" hidden></b></button>
+      <button class="nav-item" data-nav="stats"><svg class="glyph"><use href="#icon-chart"></use></svg><small>統計</small></button>
     </nav>
   </div>
 
   <dialog id="addChooser" class="sheet-dialog">
     <form method="dialog" class="dialog-card compact-dialog">
       <div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">QUICK ENTRY</p><h2>新增紀錄</h2></div><button class="close-button" value="cancel" aria-label="關閉">×</button></div>
-      <button type="button" class="choice-card maintenance" data-open-form="maintenance"><span>🔧</span><div><strong>保養／維修</strong><small>定期保養、維修、改裝與零件</small></div><b>›</b></button>
-      <button type="button" class="choice-card fuel" data-open-form="fuel"><span>⛽</span><div><strong>加油</strong><small>油量、金額、油耗與汽油精</small></div><b>›</b></button>
-      <button type="button" class="choice-card expense" data-open-form="expense"><span>＄</span><div><strong>其他支出</strong><small>保險、規費、停車、裝備與其他成本</small></div><b>›</b></button>
+      <button type="button" class="choice-card maintenance" data-open-form="maintenance"><span><svg class="glyph"><use href="#icon-service"></use></svg></span><div><strong>保養／維修</strong><small>定期保養、維修、改裝與零件</small></div><b>›</b></button>
+      <button type="button" class="choice-card fuel" data-open-form="fuel"><span><svg class="glyph"><use href="#icon-fuel"></use></svg></span><div><strong>加油</strong><small>油量、金額、油耗與汽油精</small></div><b>›</b></button>
+      <button type="button" class="choice-card expense" data-open-form="expense"><span><svg class="glyph"><use href="#icon-wallet"></use></svg></span><div><strong>其他支出</strong><small>保險、規費、停車、裝備與其他成本</small></div><b>›</b></button>
     </form>
   </dialog>
 
@@ -160,19 +193,19 @@
   </dialog>
 
   <dialog id="detailDialog" class="sheet-dialog full-dialog"><article id="detailContent" class="dialog-card detail-card"></article></dialog>
-  <dialog id="settingsDialog" class="sheet-dialog full-dialog"><article class="dialog-card settings-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYSTEM</p><h2>設定</h2></div><button class="close-button" data-close-settings aria-label="關閉">×</button></div><section class="settings-group"><h3>私人資料庫</h3><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><div class="section-heading mini"><h3>同步中心</h3><small id="queueStatus">沒有等待同步的資料</small></div><p id="lastSyncStatus">尚未完成雲端同步</p><button id="openSyncCenterButton" class="outline-button" type="button">查看同步狀態</button></section><section class="settings-group"><div class="section-heading mini"><h3>常用項目</h3><small id="commonItemsCount">0／8</small></div><p>挑選新增保養時最常按的項目，最多 8 個。</p><div id="commonItemsPreview" class="common-items-preview"></div><button id="manageCommonItemsButton" class="outline-button" type="button">管理常用項目</button></section><section class="settings-group"><h3>安裝與捷徑</h3><p id="installStatus">可安裝為手機 APP</p><button id="settingsInstallButton" class="primary-button" type="button">安裝到手機</button></section><section class="settings-group"><h3>加油偏好</h3><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section><section class="settings-group"><h3>版本</h3><p>MMBCU GARAGE PWA v1.5.0 · 正式版</p><small>新增同步中心、指定年月與同期比較，以及滿油法油耗資料引導。</small></section></article></dialog>
+  <dialog id="settingsDialog" class="sheet-dialog full-dialog"><article class="dialog-card settings-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYSTEM</p><h2>設定</h2></div><button class="close-button" data-close-settings aria-label="關閉">×</button></div><section class="settings-group"><h3>私人資料庫</h3><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><div class="section-heading mini"><h3>同步中心</h3><small id="queueStatus">沒有等待同步的資料</small></div><p id="lastSyncStatus">尚未完成雲端同步</p><button id="openSyncCenterButton" class="outline-button" type="button">查看同步狀態</button></section><section class="settings-group"><div class="section-heading mini"><h3>常用項目</h3><small id="commonItemsCount">0／8</small></div><p>挑選新增保養時最常按的項目，最多 8 個。</p><div id="commonItemsPreview" class="common-items-preview"></div><button id="manageCommonItemsButton" class="outline-button" type="button">管理常用項目</button></section><section class="settings-group"><h3>安裝與捷徑</h3><p id="installStatus">可安裝為手機 APP</p><button id="settingsInstallButton" class="primary-button" type="button">安裝到手機</button></section><section class="settings-group"><h3>加油偏好</h3><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section><section class="settings-group"><h3>版本</h3><p>MMBCU GARAGE PWA v1.6.0 · NIGHT SPEC</p><small>專屬銀黑 JDM 視覺、統一線條圖示、車輛儀表首頁與動態回饋。</small></section></article></dialog>
 
   <dialog id="syncCenterDialog" class="sheet-dialog full-dialog"><article class="dialog-card sync-center-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYNC CENTER</p><h2>同步中心</h2></div><button class="close-button" data-close-sync-center aria-label="關閉">×</button></div><div id="syncSummary" class="sync-summary"></div><section class="settings-group"><div class="section-heading mini"><h3>等待處理</h3><small id="syncQueueCount">0 筆</small></div><div id="syncQueueList" class="sync-queue-list"></div></section><div class="sync-actions"><button id="syncCenterConnectButton" class="outline-button" type="button">連接帳號</button><button id="retryQueueButton" class="primary-button" type="button">全部重新同步</button></div></article></dialog>
 
   <dialog id="commonItemsDialog" class="sheet-dialog full-dialog"><form id="commonItemsForm" class="dialog-card common-items-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">QUICK PICKS</p><h2>管理常用項目</h2></div><button type="button" class="close-button" data-close-common-items aria-label="關閉">×</button></div><div class="common-manager-summary"><span id="commonItemsSelectedCount">已選 0／8</span><small>勾選後會固定顯示在新增保養的最上方</small></div><label class="search-box small"><span>⌕</span><input id="commonItemSearch" type="search" placeholder="搜尋項目"></label><div id="commonItemsManager" class="common-items-manager"></div><button id="addManagedItemButton" type="button" class="outline-button">＋ 新增自訂項目</button><div class="form-actions"><button type="button" class="outline-button" data-close-common-items>取消</button><button id="saveCommonItemsButton" type="submit" class="primary-button">儲存常用項目</button></div></form></dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./config.js?v=1.5.0-r2"></script>
-  <script src="./sheets-adapter.js?v=1.5.0-r2"></script>
-  <script src="./reminder-utils.js?v=1.5.0-r2"></script>
-  <script src="./gesture-utils.js?v=1.5.0-r2"></script>
-  <script src="./analytics-utils.js?v=1.5.0-r2"></script>
-  <script src="./fuel-utils.js?v=1.5.0-r2"></script>
-  <script src="./app.js?v=1.5.0-r2"></script>
+  <script src="./config.js?v=1.6.0"></script>
+  <script src="./sheets-adapter.js?v=1.6.0"></script>
+  <script src="./reminder-utils.js?v=1.6.0"></script>
+  <script src="./gesture-utils.js?v=1.6.0"></script>
+  <script src="./analytics-utils.js?v=1.6.0"></script>
+  <script src="./fuel-utils.js?v=1.6.0"></script>
+  <script src="./app.js?v=1.6.0"></script>
 </body>
 </html>
