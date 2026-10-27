@@ -1,5 +1,5 @@
-const CACHE='mmbcu-garage-v1.6.0';
-const SHELL=['./','./index.html','./styles.css?v=1.6.0','./app.js?v=1.6.0','./config.js?v=1.6.0','./sheets-adapter.js?v=1.6.0','./reminder-utils.js?v=1.6.0','./gesture-utils.js?v=1.6.0','./analytics-utils.js?v=1.6.0','./fuel-utils.js?v=1.6.0','./manifest.webmanifest','./offline.html','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png'];
+const CACHE='mmbcu-garage-v1.6.0-r2';
+const SHELL=['./','./index.html','./styles.css?v=1.6.0-r2','./app.js?v=1.6.0-r2','./config.js?v=1.6.0-r2','./sheets-adapter.js?v=1.6.0-r2','./reminder-utils.js?v=1.6.0-r2','./gesture-utils.js?v=1.6.0-r2','./analytics-utils.js?v=1.6.0-r2','./fuel-utils.js?v=1.6.0-r2','./manifest.webmanifest','./offline.html','./assets/icon.svg','./assets/icon-192.png','./assets/icon-512.png'];
 self.addEventListener('install',event=>{event.waitUntil(caches.open(CACHE).then(c=>c.addAll(SHELL)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',event=>{event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',event=>{
