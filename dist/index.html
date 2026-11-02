@@ -9,7 +9,7 @@
   <link rel="manifest" href="./manifest.webmanifest">
   <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png">
-  <link rel="stylesheet" href="./styles.css?v=1.7.0">
+  <link rel="stylesheet" href="./styles.css?v=1.7.1">
   <title>MMBCU GARAGE</title>
 </head>
 <body>
@@ -177,19 +177,19 @@
   </dialog>
 
   <dialog id="detailDialog" class="sheet-dialog full-dialog"><article id="detailContent" class="dialog-card detail-card"></article></dialog>
-  <dialog id="settingsDialog" class="sheet-dialog full-dialog"><article class="dialog-card settings-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYSTEM</p><h2>設定</h2></div><button class="close-button" data-close-settings aria-label="關閉">×</button></div><section class="settings-group"><h3>私人資料庫</h3><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><div class="section-heading mini"><h3>同步中心</h3><small id="queueStatus">沒有等待同步的資料</small></div><p id="lastSyncStatus">尚未完成雲端同步</p><button id="openSyncCenterButton" class="outline-button" type="button">查看同步狀態</button></section><section class="settings-group"><div class="section-heading mini"><h3>常用項目</h3><small id="commonItemsCount">0／8</small></div><p>挑選新增保養時最常按的項目，最多 8 個。</p><div id="commonItemsPreview" class="common-items-preview"></div><button id="manageCommonItemsButton" class="outline-button" type="button">管理常用項目</button></section><section class="settings-group"><h3>安裝與捷徑</h3><p id="installStatus">可安裝為手機 APP</p><button id="settingsInstallButton" class="primary-button" type="button">安裝到手機</button></section><section class="settings-group"><h3>加油偏好</h3><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section><section class="settings-group"><h3>版本</h3><p>MMBCU GARAGE PWA v1.7.0 · COCKPIT SPEC</p><small>全頁銀黑儀表層級、保養進度與互動式統計圖表。</small></section></article></dialog>
+  <dialog id="settingsDialog" class="sheet-dialog full-dialog"><article class="dialog-card settings-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYSTEM</p><h2>設定</h2></div><button class="close-button" data-close-settings aria-label="關閉">×</button></div><section class="settings-group"><h3>私人資料庫</h3><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><div class="section-heading mini"><h3>同步中心</h3><small id="queueStatus">沒有等待同步的資料</small></div><p id="lastSyncStatus">尚未完成雲端同步</p><button id="openSyncCenterButton" class="outline-button" type="button">查看同步狀態</button></section><section class="settings-group"><div class="section-heading mini"><h3>常用項目</h3><small id="commonItemsCount">0／8</small></div><p>挑選新增保養時最常按的項目，最多 8 個。</p><div id="commonItemsPreview" class="common-items-preview"></div><button id="manageCommonItemsButton" class="outline-button" type="button">管理常用項目</button></section><section class="settings-group"><h3>安裝與捷徑</h3><p id="installStatus">可安裝為手機 APP</p><button id="settingsInstallButton" class="primary-button" type="button">安裝到手機</button></section><section class="settings-group"><h3>加油偏好</h3><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section><section class="settings-group"><h3>版本</h3><p>MMBCU GARAGE PWA v1.7.1 · AUTO SYNC</p><small>強化啟動、回到前景與網路恢復時的同步狀態與重新連接提示。</small></section></article></dialog>
 
   <dialog id="syncCenterDialog" class="sheet-dialog full-dialog"><article class="dialog-card sync-center-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">SYNC CENTER</p><h2>同步中心</h2></div><button class="close-button" data-close-sync-center aria-label="關閉">×</button></div><div id="syncSummary" class="sync-summary"></div><section class="settings-group"><div class="section-heading mini"><h3>等待處理</h3><small id="syncQueueCount">0 筆</small></div><div id="syncQueueList" class="sync-queue-list"></div></section><div class="sync-actions"><button id="syncCenterConnectButton" class="outline-button" type="button">連接帳號</button><button id="retryQueueButton" class="primary-button" type="button">全部重新同步</button></div></article></dialog>
 
   <dialog id="commonItemsDialog" class="sheet-dialog full-dialog"><form id="commonItemsForm" class="dialog-card common-items-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">QUICK PICKS</p><h2>管理常用項目</h2></div><button type="button" class="close-button" data-close-common-items aria-label="關閉">×</button></div><div class="common-manager-summary"><span id="commonItemsSelectedCount">已選 0／8</span><small>勾選後會固定顯示在新增保養的最上方</small></div><label class="search-box small"><span>⌕</span><input id="commonItemSearch" type="search" placeholder="搜尋項目"></label><div id="commonItemsManager" class="common-items-manager"></div><button id="addManagedItemButton" type="button" class="outline-button">＋ 新增自訂項目</button><div class="form-actions"><button type="button" class="outline-button" data-close-common-items>取消</button><button id="saveCommonItemsButton" type="submit" class="primary-button">儲存常用項目</button></div></form></dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
-  <script src="./config.js?v=1.7.0"></script>
-  <script src="./sheets-adapter.js?v=1.7.0"></script>
-  <script src="./reminder-utils.js?v=1.7.0"></script>
-  <script src="./gesture-utils.js?v=1.7.0"></script>
-  <script src="./analytics-utils.js?v=1.7.0"></script>
-  <script src="./fuel-utils.js?v=1.7.0"></script>
-  <script src="./app.js?v=1.7.0"></script>
+  <script src="./config.js?v=1.7.1"></script>
+  <script src="./sheets-adapter.js?v=1.7.1"></script>
+  <script src="./reminder-utils.js?v=1.7.1"></script>
+  <script src="./gesture-utils.js?v=1.7.1"></script>
+  <script src="./analytics-utils.js?v=1.7.1"></script>
+  <script src="./fuel-utils.js?v=1.7.1"></script>
+  <script src="./app.js?v=1.7.1"></script>
 </body>
 </html>
