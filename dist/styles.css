@@ -91,3 +91,25 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .primary-button:disabled{background:linear-gradient(135deg,#665619,#594015);color:#b7ad88;box-shadow:none}
 @media (max-width:430px){.coverage-picker{gap:9px}.coverage-picker label{min-height:50px}.common-items-card .common-manager-summary{top:68px}.common-manager-summary{align-items:flex-start;flex-direction:column}.common-manager-summary small{text-align:left}}
 @media (prefers-reduced-motion:reduce){.connection-strip.pending .status-dot{animation:none!important}.common-item-option{transition:none!important}}
+
+.app-shell[inert]{display:none}
+.startup-skeleton{width:min(100%,720px);margin:auto;padding:calc(24px + env(safe-area-inset-top)) 18px 24px}
+.startup-skeleton[hidden]{display:none}
+.startup-skeleton>p:not(.eyebrow){color:var(--silver);font-size:.88rem}
+.skeleton-dashboard,.skeleton-metrics{display:grid;gap:12px}
+.skeleton-odometer,.skeleton-record,.skeleton-metrics>i{padding:18px;border:1px solid var(--line);border-radius:18px;background:var(--panel)}
+.skeleton-odometer{min-height:170px;display:grid;align-content:center;gap:14px}
+.skeleton-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+.skeleton-metrics>i{height:84px}
+.skeleton-record{display:grid;gap:9px}
+.skeleton-odometer>i,.skeleton-record>i{height:12px;width:46%;border-radius:6px;background:#26353d}
+.skeleton-odometer>i:last-child{height:38px;width:65%}
+.skeleton-record>i:last-child{width:30%}
+.offline-notice:empty,.is-offline .connection-strip{display:none}
+.offline-notice{margin-bottom:16px;padding:12px 14px;border:1px dashed #52616b;border-radius:13px;background:#131b20;color:var(--silver);font-size:.82rem;line-height:1.55}
+.dialog-card{max-height:92dvh;scroll-padding-block:80px 100px}
+.note-section p{overflow-wrap:anywhere;white-space:pre-wrap}
+.common-item-option strong,.detail-grid>div,.sync-job>div{min-width:0;overflow-wrap:anywhere}
+.entry-form .field-grid,.settings-card .field-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media (max-width:390px){.entry-form .field-grid,.settings-card .field-grid{grid-template-columns:minmax(0,1fr)}}
+@media (max-height:540px){.entry-form .dialog-title,.entry-form .form-actions{position:static}.entry-form{scroll-padding-block:14px}}

@@ -32,13 +32,29 @@
   async function boot(){
     setupInstallPrompt();bind();setDefaults();
     try{await openDb();const cached=await idbGet('kv','payload');if(cached){state.data=cached;state.demo=!cached.live}state.queue=await queueAll();const draft=await idbGet('kv','draft');if(draft)state.draft=draft}catch(e){console.warn('Local cache unavailable',e)}
-    renderAll();if(state.data.live)setConnection('pending','已載入手機資料 · 準備自動同步');setTimeout(()=>$('#splash').classList.add('hide'),880);
+    renderAll();
+    if(state.data.live)setConnection('pending','已載入手機資料 · 準備自動同步');
+    renderNetworkStatus();
+    $('#startupSkeleton').hidden=true;
+    $('.app-shell').inert=false;
     if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(registration=>registration.update()).catch(console.warn);
-    window.addEventListener('online',()=>{setConnection('pending','網路已恢復 · 正在自動同步');state.connected?refresh({automatic:true}):attemptAutoSync('online')});
-    window.addEventListener('offline',()=>setConnection('pending','離線模式 · 新增內容會保存在手機'));
+    window.addEventListener('online',()=>{
+      renderNetworkStatus();
+      if(state.connected)refresh({automatic:true});
+      else attemptAutoSync('online');
+    });
+    window.addEventListener('offline',renderNetworkStatus);
     document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&Date.now()-state.lastAutoSyncAt>60000){state.connected?refresh({automatic:true}):attemptAutoSync('resume')}});
     window.addEventListener('pageshow',event=>{if(event.persisted&&Date.now()-state.lastAutoSyncAt>60000){state.connected?refresh({automatic:true}):attemptAutoSync('resume')}});
     if(navigator.onLine&&state.data.live)setTimeout(()=>attemptAutoSync('open'),120);
+  }
+  function renderNetworkStatus(){
+    const offline=!navigator.onLine;
+    $('.app-shell').classList.toggle('is-offline',offline);
+    $('#offlineNotice').textContent=offline?'目前離線。可查看此裝置上的紀錄，新增或修改會先儲存在此裝置。':'';
+    for(const selector of ['#connectButton','#settingsConnectButton','#syncButton','#syncCenterConnectButton']){
+      $(selector).disabled=offline;
+    }
   }
   function bind(){
     $$('[data-nav]').forEach(b=>b.addEventListener('click',()=>navigate(b.dataset.nav)));
@@ -97,6 +113,7 @@
     try{await MMBCUSheets.authorize('');state.connected=true;await refresh({automatic:true})}catch(error){console.warn('Automatic sync needs confirmation',error);state.connected=false;setConnection('attention','已載入手機資料 · 請重新連接以更新')}finally{state.autoSyncing=false}
   }
   async function refresh({automatic=false}={}){
+    if(!navigator.onLine)return;
     if(!state.connected){toast('目前使用快取／預覽資料');return}
     setConnection('pending','正在同步 Google 試算表…');
     try{state.queue=await queueAll();const payload=mergeQueuedChanges(await MMBCUSheets.loadAll(),state.queue);payload.live=true;state.data=payload;state.demo=false;state.lastAutoSyncAt=Date.now();await idbSet('kv','payload',payload);renderAll();if(state.queue.length)await syncQueue();else setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))}catch(e){if(automatic){state.connected=false;setConnection('attention','自動同步未完成 · 請重新連接')}else setConnection('error','同步失敗 · '+friendlyError(e));if(!automatic)toast('仍保留手機中的資料，沒有被雲端舊資料覆蓋')}
