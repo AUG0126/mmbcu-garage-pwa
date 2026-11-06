@@ -66,3 +66,28 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 @media (prefers-reduced-motion:reduce){.item-chip,.entry-form input,.entry-form select,.entry-form textarea{transition:none!important}}
 .entry-form .toggle-row{grid-template-columns:44px minmax(0,1fr)!important}.entry-form .toggle-row>div{min-width:0}
 .entry-form .field-grid{align-items:start}.entry-form .field-grid>label,.entry-form .coverage-picker>label{margin-top:0!important;align-self:start}.entry-form .field-grid>label>input,.entry-form .field-grid>label>select,.entry-form .field-grid>label>.money-input{margin-top:7px}
+
+/* v1.9 final interface polish */
+.entry-form .field-grid>label>.money-input>input{margin-top:0}
+.entry-form .field-grid>label>.money-input{display:block}
+.entry-form .coverage-picker>label{display:grid!important;grid-template-columns:22px minmax(0,1fr);align-items:center;column-gap:10px;min-height:48px;padding:9px 11px;line-height:1.35}
+.coverage-picker label>input{width:20px;height:20px;min-height:20px;margin:0!important;accent-color:var(--violet)}
+.coverage-picker label>span{display:block;min-width:0;margin:0;align-self:center}
+.connection-strip.attention{border-color:rgba(255,196,0,.34);background:linear-gradient(90deg,rgba(255,196,0,.07),rgba(14,21,26,.9))}
+.connection-strip.attention .status-dot{background:var(--amber);box-shadow:0 0 10px var(--amber)}
+.connection-strip.error{border-color:rgba(255,75,67,.38);background:linear-gradient(90deg,rgba(255,75,67,.07),rgba(14,21,26,.9))}
+.connection-strip.pending .status-dot{animation:statusPulse 1.35s ease-in-out infinite}
+.common-items-card .common-manager-summary{position:sticky;z-index:7;top:72px;border-color:rgba(143,232,255,.25);background:linear-gradient(135deg,rgba(143,232,255,.09),rgba(11,18,22,.96));backdrop-filter:blur(10px)}
+.common-items-manager{padding-right:2px}
+.common-item-option{position:relative;overflow:hidden;min-height:62px;background:linear-gradient(145deg,#111a1f,#0a1014);transition:transform .14s,border-color .14s,background .14s}
+.common-item-option:active{transform:scale(.985)}
+.common-item-option:has(input:checked):after{content:"QUICK";position:absolute;right:10px;top:8px;color:rgba(255,196,0,.48);font:800 .48rem/1 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.13em}
+.common-item-option input{accent-color:var(--amber)}
+#statsBreakdownDialog .dialog-card{background:radial-gradient(circle at 88% 12%,rgba(255,196,0,.08),transparent 28%),linear-gradient(165deg,#182229,#0a1014 58%)}
+#statsBreakdownSummary{position:relative;overflow:hidden;border-color:rgba(255,196,0,.25);background:linear-gradient(145deg,rgba(255,196,0,.07),#0b1216)}
+#statsBreakdownSummary:after{content:"PERIOD TOTAL";position:absolute;right:13px;top:10px;color:rgba(255,255,255,.09);font:800 .48rem/1 ui-monospace,"SFMono-Regular",Consolas,monospace;letter-spacing:.12em}
+#statsBreakdownList{display:grid;gap:9px;max-height:56vh;overflow:auto;padding:1px 2px 10px}
+#statsBreakdownList .record-card{margin:0}
+.primary-button:disabled{background:linear-gradient(135deg,#665619,#594015);color:#b7ad88;box-shadow:none}
+@media (max-width:430px){.coverage-picker{gap:9px}.coverage-picker label{min-height:50px}.common-items-card .common-manager-summary{top:68px}.common-manager-summary{align-items:flex-start;flex-direction:column}.common-manager-summary small{text-align:left}}
+@media (prefers-reduced-motion:reduce){.connection-strip.pending .status-dot{animation:none!important}.common-item-option{transition:none!important}}
