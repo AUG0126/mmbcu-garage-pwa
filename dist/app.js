@@ -1,7 +1,8 @@
 (function(){
   'use strict';
   const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
-  const money=n=>new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0}).format(Number(n)||0);
+  const amountFormatter=new Intl.NumberFormat('zh-TW',{maximumFractionDigits:0});
+  const money=n=>amountFormatter.format(Number(n)||0);
   const dec=(n,d=1)=>Number.isFinite(Number(n))?Number(n).toFixed(d):'—';
   const today=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Taipei'});
   const ts=()=>new Date().toISOString();
@@ -31,12 +32,22 @@
 
   async function boot(){
     setupInstallPrompt();bind();setDefaults();
-    try{await openDb();const cached=await idbGet('kv','payload');if(cached){state.data=cached;state.demo=!cached.live}state.queue=await queueAll();const draft=await idbGet('kv','draft');if(draft)state.draft=draft}catch(e){console.warn('Local cache unavailable',e)}
+    try{
+      await openDb();
+      const [cached,queue,draft]=await Promise.all([
+        idbGet('kv','payload'),queueAll(),idbGet('kv','draft')
+      ]);
+      if(cached){state.data=cached;state.demo=!cached.live}
+      state.queue=queue;
+      if(draft)state.draft=draft;
+    }catch(e){console.warn('Local cache unavailable',e)}
     renderAll();
     if(state.data.live)setConnection('pending','已載入手機資料 · 準備自動同步');
     renderNetworkStatus();
     $('#startupSkeleton').hidden=true;
     $('.app-shell').inert=false;
+    performance.mark('mmbcu-home-ready');
+    performance.measure('mmbcu-startup',{start:0,end:'mmbcu-home-ready'});
     if('serviceWorker'in navigator)navigator.serviceWorker.register('./sw.js').then(registration=>registration.update()).catch(console.warn);
     window.addEventListener('online',()=>{
       renderNetworkStatus();
@@ -61,7 +72,11 @@
     $('#addButton').onclick=()=>$('#addChooser').showModal();
     $$('[data-open-form]').forEach(b=>b.onclick=()=>openEntry(b.dataset.openForm));
     $$('[data-close-entry]').forEach(b=>b.onclick=()=>closeEntry());
-    $('#settingsButton').onclick=()=>$('#settingsDialog').showModal();$$('[data-close-settings]').forEach(b=>b.onclick=()=>$('#settingsDialog').close());
+    $('#settingsButton').onclick=()=>{
+      renderCommonSettings();
+      renderQueueStatus();
+      $('#settingsDialog').showModal();
+    };$$('[data-close-settings]').forEach(b=>b.onclick=()=>$('#settingsDialog').close());
     $('#connectButton').onclick=()=>state.connected?refresh():connect();$('#settingsConnectButton').onclick=()=>state.connected?refresh():connect();$('#syncButton').onclick=refresh;$('#retryQueueButton').onclick=()=>syncQueue();
     $('#openSyncCenterButton').onclick=openSyncCenter;$$('[data-close-sync-center]').forEach(b=>b.onclick=closeSyncCenter);$('#syncCenterConnectButton').onclick=()=>state.connected?refresh():connect();
     $('#installButton').onclick=installApp;$('#settingsInstallButton').onclick=installApp;
@@ -100,7 +115,15 @@
     if(choice.outcome==='accepted'){installPrompt=null;updateInstallUI()}else toast('已取消安裝，可隨時再試');
   }
   function setDefaults(){const d=today();$('[name="date"]').value=d;$('[name="fuelDate"]').value=d;$('[name="expenseDate"]').value=d}
-  function navigate(view){state.view=view;$$('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===view));$$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===view));$('#mainContent').focus({preventScroll:true});scrollTo({top:0,behavior:'smooth'});if(view==='records'){renderRecords();showRecordSwipeHint()}if(view==='reminders')renderReminders();if(view==='stats')renderStats()}
+  function navigate(view){
+    state.view=view;
+    renderActiveView();
+    $$('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===view));
+    $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===view));
+    $('#mainContent').focus({preventScroll:true});
+    scrollTo({top:0,behavior:'smooth'});
+    if(view==='records')showRecordSwipeHint();
+  }
   function setConnection(kind,text){const strip=$('#connectionStrip');strip.className=`connection-strip ${kind||''}`;strip.classList.toggle('settled',state.connected&&kind!=='error'&&kind!=='pending');$('#connectionText').textContent=text;$('#settingsConnection').textContent=text;const needsReconnect=kind==='attention';$('#connectButton').textContent=state.connected?'同步':needsReconnect?'重新連接':'連接';$('#settingsConnectButton').textContent=state.connected?'立即同步':needsReconnect?'重新連接 Google 帳號':'連接 Google 帳號';renderQueueStatus()}
   async function connect(){
     if(!MMBCUSheets.configured()){toast('OAuth 用戶端尚待建立；目前先驗證 PWA 介面與離線功能。');return}
@@ -118,7 +141,25 @@
     setConnection('pending','正在同步 Google 試算表…');
     try{state.queue=await queueAll();const payload=mergeQueuedChanges(await MMBCUSheets.loadAll(),state.queue);payload.live=true;state.data=payload;state.demo=false;state.lastAutoSyncAt=Date.now();await idbSet('kv','payload',payload);renderAll();if(state.queue.length)await syncQueue();else setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}))}catch(e){if(automatic){state.connected=false;setConnection('attention','自動同步未完成 · 請重新連接')}else setConnection('error','同步失敗 · '+friendlyError(e));if(!automatic)toast('仍保留手機中的資料，沒有被雲端舊資料覆蓋')}
   }
-  function renderAll(){renderHome();renderRecords();renderReminders();configureStatsControls(false);renderStats();renderItems();renderCommonSettings();renderQueueStatus();$('#defaultStation').value=state.data.preferences?.station||'中油';$('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';if(state.demo)setConnection('pending','私人資料尚未連接 · 請連接你的 Google 帳號')}
+  function renderActiveView(){
+    switch(state.view){
+      case 'records':renderRecords();break;
+      case 'reminders':renderReminders();break;
+      case 'stats':configureStatsControls(false);renderStats();break;
+      default:renderHome();
+    }
+  }
+  function renderAll(){
+    renderActiveView();
+    const needsAttention=[...computeReminders(),...computeDateReminders()]
+      .some(reminder=>reminder.status==='已到期'||reminder.status==='即將到期');
+    $('#navReminderBadge').hidden=!needsAttention;
+    if($('#settingsDialog').open)renderCommonSettings();
+    renderQueueStatus();
+    $('#defaultStation').value=state.data.preferences?.station||'中油';
+    $('#defaultGrade').value=state.data.preferences?.grade||'95 無鉛汽油';
+    if(state.demo)setConnection('pending','私人資料尚未連接 · 請連接你的 Google 帳號');
+  }
   function activeRecords(){return state.data.records.filter(r=>!r.archived)}
   function currentMileage(){return Math.max(0,...activeRecords().map(r=>Number(r.mileage)||0))}
   function renderHome(){
@@ -174,7 +215,6 @@
     const mileageRecords=records.filter(r=>r.kind!=='expense'&&r.type!=='購車成本'),missingMileage=mileageRecords.filter(r=>!Number(r.mileage)).length,missingTank=records.filter(r=>r.kind==='fuel'&&typeof r.fullTank!=='boolean').length,total=mileageRecords.length,score=total?Math.max(0,Math.round((1-(missingMileage+missingTank)/(total*2))*100)):100;$('#qualityScope').textContent=periodLabel;$('#qualityScore').textContent=score+'%';$('#qualityList').innerHTML=`<p>✓ 日期與金額格式可用</p><p class="${missingMileage?'warn':''}">${missingMileage?'△ '+missingMileage+' 筆紀錄沒有里程':'✓ 里程資料完整'}</p><p class="${missingTank?'warn':''}">${missingTank?'△ '+missingTank+' 筆加油未標示是否加滿':'✓ 加油狀態完整'}</p>`;
   }
   function showStatsBreakdown(bucket){const rows=[...(bucket?.rows||[])].sort(sortDesc),dialog=$('#statsBreakdownDialog'),list=$('#statsBreakdownList');$('#statsBreakdownTitle').textContent=bucket?.detailLabel||'支出明細';$('#statsBreakdownSummary').innerHTML=`<span>實際養車支出</span><strong>$${money(bucket?.amount||0)}</strong><small>${rows.length} 筆・不含購車成本</small>`;list.innerHTML=rows.length?rows.map(recordCard).join(''):'<div class="empty-state">這個期間沒有支出紀錄</div>';$$('.record-card',list).forEach(card=>card.onclick=()=>{dialog.close();showDetail(card.dataset.recordId)});dialog.showModal()}
-  function renderItems(){renderItemPicker('')}
   function renderItemPicker(query){const items=(state.data.items||DEMO.items).filter(x=>!query||x.name.toLowerCase().includes(query));const common=items.filter(x=>x.common);$('#commonItems').innerHTML=common.map(itemButton).join('');const cats={};items.filter(x=>!x.common).forEach(x=>(cats[x.category]??=[]).push(x));$('#categorizedItems').innerHTML=Object.entries(cats).map(([cat,list])=>`<section class="category-block"><h4>${safe(cat)}</h4><div class="item-chips">${list.map(itemButton).join('')}</div></section>`).join('');$$('[data-item]').forEach(b=>b.onclick=()=>toggleItem(b.dataset.item));renderSelectedItems()}
   function itemButton(x){return `<button type="button" class="item-chip ${state.selectedItems.has(x.name)?'selected':''}" data-item="${safe(x.name)}">${safe(x.name)}</button>`}
   function toggleItem(item){state.selectedItems.has(item)?state.selectedItems.delete(item):state.selectedItems.add(item);renderItemPicker($('#itemSearch').value.trim().toLowerCase());saveDraft()}
@@ -203,12 +243,19 @@
   function resetForm(){$('#entryForm').reset();state.editingId=null;state.selectedItems.clear();setDefaults();$('#additiveFields').hidden=true;$('#additiveToggle').closest('.toggle-row').hidden=false;$$('.extra-fields',$('#entryDialog')).forEach(x=>x.open=false);idbSet('kv','draft',null).catch(()=>{})}
   async function enqueue(payload,operation='create'){const queueId=operation==='update'?`UPDATE-${payload.id}`:payload.id,existing=state.queue.findIndex(j=>j.queueId===queueId),job={queueId,operation,payload,createdAt:existing>=0?state.queue[existing].createdAt:ts(),attempts:0};if(existing>=0)state.queue[existing]=job;else state.queue.push(job);await queuePut(job);renderQueueStatus()}
   async function syncQueue(onlyId=null){if(!state.connected||!navigator.onLine){toast('請先連接網路與 Google 帳號');renderSyncCenter();return}state.queue=await queueAll();const targets=onlyId?state.queue.filter(job=>job.queueId===onlyId):[...state.queue];if(!targets.length){toast('沒有等待同步的資料');renderQueueStatus();return}setConnection('pending',`正在同步 ${targets.length} 筆離線紀錄…`);try{const remote=await MMBCUSheets.loadAll();state.data=mergeQueuedChanges(remote,state.queue);state.data.live=true;await idbSet('kv','payload',state.data)}catch(e){setConnection('error','無法讀取雲端資料 · '+friendlyError(e));toast('手機中的修改仍安全保留');return}let success=0;for(const job of targets){try{await writeRecord(job.operation,job.payload);await queueDelete(job.queueId);success++}catch(e){job.attempts=Number(job.attempts||0)+1;job.lastError=friendlyError(e);job.lastAttemptAt=ts();await queuePut(job)}}state.queue=await queueAll();try{const fresh=await MMBCUSheets.loadAll();fresh.live=true;state.data=mergeQueuedChanges(fresh,state.queue)}catch(_){state.data=mergeQueuedChanges(state.data,state.queue)}await idbSet('kv','payload',state.data);const failed=state.queue.filter(job=>job.lastError);if(!state.queue.length)setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));else if(failed.length)setConnection('error',`${failed.length} 筆同步失敗 · 可在同步中心重試`);else setConnection('pending',`${state.queue.length} 筆等待同步`);renderAll();toast(success===targets.length?'同步完成':success?`${success} 筆成功，其餘仍安全保存在手機`:'同步未完成，資料仍安全保存在手機')}
-  function openSyncCenter(){$('#settingsDialog').close();renderQueueStatus();$('#syncCenterDialog').showModal()}
+  function openSyncCenter(){$('#settingsDialog').close();renderSyncCenter();$('#syncCenterDialog').showModal()}
   function closeSyncCenter(){$('#syncCenterDialog').close();$('#settingsDialog').showModal()}
   function queueRecordTitle(job){const p=job.payload||{};return p.title||(p.kind==='fuel'?`${p.station||'加油'} ${p.grade||''}`:'未命名紀錄')}
   function syncTimeText(){const value=state.data.syncedAt||(state.lastAutoSyncAt?new Date(state.lastAutoSyncAt).toISOString():'');if(!value)return'尚未完成雲端同步';const date=new Date(value);return Number.isNaN(date.valueOf())?'最近同步時間未知':`最近同步：${date.toLocaleString('zh-TW',{timeZone:'Asia/Taipei',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}`}
   function renderSyncCenter(){const total=activeRecords().length,pending=state.queue.length,failed=state.queue.filter(job=>job.lastError).length;$('#lastSyncStatus').textContent=syncTimeText();$('#syncSummary').innerHTML=`<article><strong>${total}</strong><small>手機紀錄</small></article><article><strong>${pending}</strong><small>等待同步</small></article><article class="${failed?'failed':''}"><strong>${failed}</strong><small>同步失敗</small></article>`;$('#syncQueueCount').textContent=`${pending} 筆`;$('#syncQueueList').innerHTML=pending?state.queue.map(job=>`<article class="sync-job ${job.lastError?'failed':''}"><div><strong>${safe(queueRecordTitle(job))}</strong><small>${safe(job.payload?.date||'日期未填')}・${job.operation==='update'?'修改':'新增'}${job.attempts?`・已嘗試 ${job.attempts} 次`:''}</small>${job.lastError?`<p>${safe(job.lastError)}</p>`:''}</div><button type="button" class="outline-button" data-retry-job="${safe(job.queueId)}">重試</button></article>`).join(''):'<div class="empty-state">所有資料都已處理完成</div>';$$('[data-retry-job]',$('#syncQueueList')).forEach(button=>button.onclick=()=>syncQueue(button.dataset.retryJob));$('#syncCenterConnectButton').textContent=state.connected?'立即同步':'連接 Google 帳號';$('#retryQueueButton').disabled=!pending}
-  function renderQueueStatus(){const failed=state.queue.filter(j=>j.lastError).length;$('#queueStatus').textContent=state.queue.length?`${state.queue.length} 筆等待${failed?`・${failed} 筆失敗`:''}`:'全部完成';renderSyncCenter()}
+  function renderQueueStatus(){
+    const failed=state.queue.filter(job=>job.lastError).length;
+    $('#queueStatus').textContent=state.queue.length
+      ?`${state.queue.length} 筆等待${failed?`・${failed} 筆失敗`:''}`
+      :'全部完成';
+    $('#lastSyncStatus').textContent=syncTimeText();
+    if($('#syncCenterDialog').open)renderSyncCenter();
+  }
   function saveDraft(){if(!db)return;const draft={kind:state.entryKind,items:[...state.selectedItems],updatedAt:ts()};idbSet('kv','draft',draft).catch(()=>{})}
   function savePreferences(){state.data.preferences={station:$('#defaultStation').value.trim()||'中油',grade:$('#defaultGrade').value.trim()||'95 無鉛汽油'};idbSet('kv','payload',state.data).catch(()=>{});toast('偏好已保存在此裝置')}
   function renderUnitPrice(){const l=Number($('[name="liters"]').value),a=Number($('[name="fuelAmount"]').value);$('#unitPricePreview').textContent='每公升單價：'+(l&&a?'$'+dec(a/l,2):'—')}
