@@ -91,6 +91,12 @@
     ['liters','fuelAmount'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',()=>{renderUnitPrice();renderFuelEntryHint()}));['fuelDate','fuelMileage','fullTank'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',renderFuelEntryHint));
     $('#detailDialog').addEventListener('click',e=>{if(e.target===$('#detailDialog'))$('#detailDialog').close()});
     $('#defaultStation').onchange=savePreferences;$('#defaultGrade').onchange=savePreferences;
+    $('#manageRemindersButton').onclick=()=>openReminderSettings();
+    $$('[data-close-reminder-settings]').forEach(button=>button.onclick=()=>{if(!$('#saveReminderSettingsButton').disabled)$('#reminderSettingsDialog').close()});
+    $('#reminderSettingsDialog').addEventListener('cancel',event=>{if($('#saveReminderSettingsButton').disabled)event.preventDefault()});
+    $('#reminderSettingItem').onchange=loadReminderSettingFields;
+    ['#reminderIntervalKm','#reminderWarningKm','#reminderEnabled'].forEach(selector=>$(selector).addEventListener('input',previewReminderSetting));
+    $('#reminderSettingsForm').addEventListener('submit',saveReminderSettings);
     setupRecordSwipe();
   }
   function isStandalone(){return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}
@@ -190,15 +196,15 @@
     viewport.addEventListener('pointerup',e=>finish(e));viewport.addEventListener('pointercancel',e=>finish(e,true));
   }
   function showRecordSwipeHint(){let shown=false;try{shown=localStorage.getItem('mmbcu-record-swipe-hint')==='1'}catch(_){}if(shown)return;const hint=$('#recordSwipeHint');hint.hidden=false;setTimeout(()=>{hint.hidden=true;try{localStorage.setItem('mmbcu-record-swipe-hint','1')}catch(_){}},2600)}
-  function computeReminders(){const mileage=currentMileage(),maint=activeRecords().filter(r=>r.kind==='maintenance');return (state.data.reminderSettings||[]).filter(x=>x.enabled).map(s=>{let re;try{re=new RegExp(s.pattern||s.item)}catch(_){re=new RegExp(s.item)}const hits=maint.filter(r=>re.test(r.title||'')).sort(sortDesc),last=hits[0],nextKm=last&&s.intervalKm?Number(last.mileage)+Number(s.intervalKm):null,kmLeft=nextKm==null?null:nextKm-mileage;let status='正常';if(!last)status='無歷史紀錄';else if(kmLeft!=null&&kmLeft<=0)status='已到期';else if(kmLeft!=null&&kmLeft<=Number(s.warningKm||0))status='即將到期';const progress=last&&s.intervalKm?((mileage-Number(last.mileage))/Number(s.intervalKm))*100:0;return{...s,last,nextKm,kmLeft,status,progress}}).sort((a,b)=>rank(a.status)-rank(b.status)||(a.kmLeft??1e12)-(b.kmLeft??1e12))}
+  function computeReminders(settings=state.data.reminderSettings||[]){const mileage=currentMileage(),maint=activeRecords().filter(r=>r.kind==='maintenance');return settings.filter(x=>x.enabled).map(s=>{let re;try{re=new RegExp(s.pattern||s.item)}catch(_){re=new RegExp(s.item)}const hits=maint.filter(r=>re.test(r.title||'')).sort(sortDesc),last=hits[0],nextKm=last&&s.intervalKm?Number(last.mileage)+Number(s.intervalKm):null,kmLeft=nextKm==null?null:nextKm-mileage;let status='正常';if(!last)status='無歷史紀錄';else if(kmLeft!=null&&kmLeft<=0)status='已到期';else if(kmLeft!=null&&kmLeft<=Number(s.warningKm||0))status='即將到期';const progress=last&&s.intervalKm?((mileage-Number(last.mileage))/Number(s.intervalKm))*100:0;return{...s,last,nextKm,kmLeft,status,progress}}).sort((a,b)=>rank(a.status)-rank(b.status)||(a.kmLeft??1e12)-(b.kmLeft??1e12))}
   function computeDateReminders(){const current=MMBCUReminders.latestInsuranceReminders(activeRecords(),state.data.dateReminders||[]),now=new Date(today()+'T00:00:00'),day=86400000;return current.filter(r=>r.dueDate).map(r=>{const daysLeft=Math.ceil((new Date(r.dueDate+'T00:00:00')-now)/day),status=daysLeft<0?'已到期':daysLeft<=Number(r.warningDays||30)?'即將到期':'正常';return{...r,daysLeft,status}}).sort((a,b)=>rank(a.status)-rank(b.status)||a.daysLeft-b.daysLeft)}
   function renderReminders(){
     const reminders=computeReminders(),dates=computeDateReminders(),all=[...reminders,...dates],due=all.filter(x=>x.status==='已到期').length,soon=all.filter(x=>x.status==='即將到期').length,normal=all.length-due-soon;
     $('#reminderSummary').innerHTML=`<article class="due"><strong>${due}</strong><small>已逾期</small></article><article class="soon"><strong>${soon}</strong><small>即將到期</small></article><article><strong>${normal}</strong><small>正常</small></article>`;
     $('#reminderBadgeTop').textContent=due+soon;$('#navReminderBadge').hidden=!(due+soon);
-    const serviceHtml=reminders.map(r=>{const tone=r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready',progress=r.last?Math.min(100,Math.max(4,Number(r.progress)||0)):4,remaining=!r.last?'等待首次紀錄':r.kmLeft<=0?`超過 ${money(Math.abs(r.kmLeft||0))} km`:`剩餘 ${money(r.kmLeft)} km`;return `<article class="reminder-card ${tone}"><header><div><small>SERVICE INTERVAL</small><strong>${safe(r.item)}</strong></div><span>${r.status}</span></header><div class="reminder-data"><p>上次 ${r.last?`${safe(r.last.date)} · ${money(r.last.mileage)} km`:'尚無歷史紀錄'}</p><b>${remaining}</b></div><div class="reminder-gauge" role="progressbar" aria-label="${safe(r.item)}保養週期" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><i style="width:${progress}%"></i></div><div class="reminder-footer"><small>${r.nextKm?`目標 ${money(r.nextKm)} km`:'尚未建立基準'}</small><button class="outline-button" data-reminder-add="${safe(r.item)}">新增保養</button></div></article>`}).join('');
+    const serviceHtml=reminders.map(r=>{const tone=r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready',progress=r.last?Math.min(100,Math.max(4,Number(r.progress)||0)):4,remaining=!r.last?'等待首次紀錄':r.kmLeft<=0?`超過 ${money(Math.abs(r.kmLeft||0))} km`:`剩餘 ${money(r.kmLeft)} km`;return `<article class="reminder-card ${tone}"><header><div><small>SERVICE INTERVAL</small><strong>${safe(r.item)}</strong></div><span>${r.status}</span></header><div class="reminder-data"><p>上次 ${r.last?`${safe(r.last.date)} · ${money(r.last.mileage)} km`:'尚無歷史紀錄'}</p><b>${remaining}</b></div><div class="reminder-gauge" role="progressbar" aria-label="${safe(r.item)}保養週期" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><i style="width:${progress}%"></i></div><div class="reminder-footer"><small>${r.nextKm?`目標 ${money(r.nextKm)} km`:'尚未建立基準'}</small><div class="reminder-card-actions"><button class="outline-button" data-reminder-edit="${safe(r.item)}">調整</button><button class="outline-button" data-reminder-add="${safe(r.item)}">新增保養</button></div></div></article>`}).join('');
     const dateHtml=dates.map(r=>`<article class="reminder-card date ${r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready'}"><header><div><small>DATE REMINDER</small><strong>${safe(r.title)}</strong></div><span>${r.status}</span></header><div class="reminder-data"><p>到期日 ${safe(r.dueDate)}</p><b>${r.daysLeft<0?`已逾期 ${Math.abs(r.daysLeft)} 天`:`剩餘 ${r.daysLeft} 天`}</b></div></article>`).join('');
-    $('#reminderList').innerHTML=`<h3 class="reminder-section-title">里程保養提醒</h3>${serviceHtml||'<div class="empty-state">尚未啟用保養提醒</div>'}<h3 class="reminder-section-title">日期型提醒</h3>${dateHtml||'<div class="empty-state">目前沒有日期提醒</div>'}`;$$('[data-reminder-add]',$('#reminderList')).forEach(b=>b.onclick=()=>openEntry('maintenance',[b.dataset.reminderAdd]))
+    $('#reminderList').innerHTML=`<h3 class="reminder-section-title">里程保養提醒</h3>${serviceHtml||'<div class="empty-state">尚未啟用保養提醒</div>'}<h3 class="reminder-section-title">日期型提醒</h3>${dateHtml||'<div class="empty-state">目前沒有日期提醒</div>'}`;$$('[data-reminder-add]',$('#reminderList')).forEach(b=>b.onclick=()=>openEntry('maintenance',[b.dataset.reminderAdd]));$$('[data-reminder-edit]',$('#reminderList')).forEach(b=>b.onclick=()=>openReminderSettings(b.dataset.reminderEdit))
   }
   function configureStatsControls(reset=false){
     const period=$('#statsPeriod')?.value||'year',current=today(),years=[...new Set(activeRecords().map(r=>String(r.date||'').slice(0,4)).filter(x=>/^\d{4}$/.test(x)))];if(!years.includes(current.slice(0,4)))years.push(current.slice(0,4));years.sort((a,b)=>b.localeCompare(a));const year=$('#statsYear'),previous=year.value;year.innerHTML=years.map(y=>`<option value="${y}">${y} 年</option>`).join('');year.value=!reset&&years.includes(previous)?previous:current.slice(0,4);if(reset||!$('#statsMonth').value)$('#statsMonth').value=current.slice(0,7);$('#statsYearControl').hidden=period!=='year';$('#statsMonthControl').hidden=period!=='month';$('#statsDateControls').hidden=period==='all'
@@ -243,6 +249,39 @@
   function resetForm(){$('#entryForm').reset();state.editingId=null;state.selectedItems.clear();setDefaults();$('#additiveFields').hidden=true;$('#additiveToggle').closest('.toggle-row').hidden=false;$$('.extra-fields',$('#entryDialog')).forEach(x=>x.open=false);idbSet('kv','draft',null).catch(()=>{})}
   async function enqueue(payload,operation='create'){const queueId=operation==='update'?`UPDATE-${payload.id}`:payload.id,existing=state.queue.findIndex(j=>j.queueId===queueId),job={queueId,operation,payload,createdAt:existing>=0?state.queue[existing].createdAt:ts(),attempts:0};if(existing>=0)state.queue[existing]=job;else state.queue.push(job);await queuePut(job);renderQueueStatus()}
   async function syncQueue(onlyId=null){if(!state.connected||!navigator.onLine){toast('請先連接網路與 Google 帳號');renderSyncCenter();return}state.queue=await queueAll();const targets=onlyId?state.queue.filter(job=>job.queueId===onlyId):[...state.queue];if(!targets.length){toast('沒有等待同步的資料');renderQueueStatus();return}setConnection('pending',`正在同步 ${targets.length} 筆離線紀錄…`);try{const remote=await MMBCUSheets.loadAll();state.data=mergeQueuedChanges(remote,state.queue);state.data.live=true;await idbSet('kv','payload',state.data)}catch(e){setConnection('error','無法讀取雲端資料 · '+friendlyError(e));toast('手機中的修改仍安全保留');return}let success=0;for(const job of targets){try{await writeRecord(job.operation,job.payload);await queueDelete(job.queueId);success++}catch(e){job.attempts=Number(job.attempts||0)+1;job.lastError=friendlyError(e);job.lastAttemptAt=ts();await queuePut(job)}}state.queue=await queueAll();try{const fresh=await MMBCUSheets.loadAll();fresh.live=true;state.data=mergeQueuedChanges(fresh,state.queue)}catch(_){state.data=mergeQueuedChanges(state.data,state.queue)}await idbSet('kv','payload',state.data);const failed=state.queue.filter(job=>job.lastError);if(!state.queue.length)setConnection('','已同步 · '+new Date().toLocaleTimeString('zh-TW',{hour:'2-digit',minute:'2-digit'}));else if(failed.length)setConnection('error',`${failed.length} 筆同步失敗 · 可在同步中心重試`);else setConnection('pending',`${state.queue.length} 筆等待同步`);renderAll();toast(success===targets.length?'同步完成':success?`${success} 筆成功，其餘仍安全保存在手機`:'同步未完成，資料仍安全保存在手機')}
+  function openReminderSettings(item=''){
+    const settings=state.data.reminderSettings||[],names=[...new Set(settings.map(x=>x.item))];
+    if(!names.length){toast('目前沒有保養提醒設定，請先連接試算表並同步。');return}
+    $('#reminderSettingItem').innerHTML=names.map(name=>{const setting=settings.find(x=>x.item===name);return `<option value="${safe(name)}">${safe(name)}${setting?(setting.enabled?'':'（已停用）'):'（新增提醒）'}</option>`}).join('');
+    if(names.includes(item))$('#reminderSettingItem').value=item;
+    loadReminderSettingFields();$('#reminderSettingsDialog').showModal();
+  }
+  function loadReminderSettingFields(){
+    const setting=(state.data.reminderSettings||[]).find(x=>x.item===$('#reminderSettingItem').value);
+    $('#reminderIntervalKm').value=setting?.intervalKm||'';$('#reminderWarningKm').value=setting?.warningKm??0;$('#reminderEnabled').checked=setting?setting.enabled:true;
+    $('#reminderSettingMessage').textContent='設定需連接 Google 帳號後儲存到試算表。';previewReminderSetting();
+  }
+  function reminderSettingPayload(){return{item:$('#reminderSettingItem').value,intervalKm:Number($('#reminderIntervalKm').value),warningKm:Number($('#reminderWarningKm').value),enabled:$('#reminderEnabled').checked}}
+  function previewReminderSetting(){
+    const p=reminderSettingPayload(),box=$('#reminderSettingPreview');
+    $('#reminderSettingMessage').textContent='調整後請按「儲存提醒設定」，需連接 Google 帳號與網路。';
+    if(!p.enabled){box.textContent='儲存後停用這項提醒，可隨時重新啟用。';return}
+    if(!Number.isSafeInteger(p.intervalKm)||p.intervalKm<=0||!Number.isSafeInteger(p.warningKm)||p.warningKm<0||p.warningKm>=p.intervalKm){box.textContent='請輸入保養間隔；提前提醒公里數須小於間隔。';return}
+    const previous=(state.data.reminderSettings||[]).find(x=>x.item===p.item),pattern=previous?.pattern||p.item.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'),r=computeReminders([{...p,pattern}])[0];
+    box.textContent=r?.last?`上次 ${money(r.last.mileage)} km → 下次 ${money(r.nextKm)} km；${money(r.nextKm-p.warningKm)} km 開始提醒`:'尚無歷史紀錄。設定儲存後，新增首次保養即可建立提醒基準。';
+  }
+  async function saveReminderSettings(event){
+    event.preventDefault();const p=reminderSettingPayload(),message=$('#reminderSettingMessage'),button=$('#saveReminderSettingsButton');
+    if(button.disabled)return;
+    if(!Number.isSafeInteger(p.intervalKm)||p.intervalKm<=0||!Number.isSafeInteger(p.warningKm)||p.warningKm<0||p.warningKm>=p.intervalKm){message.textContent='尚未儲存：請填入正整數間隔，提前提醒須小於間隔且不可為負數。';return}
+    if(!state.connected||!navigator.onLine){message.textContent='尚未儲存：請先關閉此視窗並連接 Google 帳號與網路，再儲存設定。';return}
+    button.disabled=true;button.textContent='儲存中…';$$('input,select,button[data-close-reminder-settings]',$('#reminderSettingsForm')).forEach(x=>x.disabled=true);
+    try{
+      const result=await MMBCUSheets.saveReminderSetting(p);state.data={...mergeQueuedChanges(result.data),live:true,preferences:state.data.preferences};
+      await idbSet('kv','payload',state.data);renderAll();$('#reminderSettingsDialog').close();haptic();toast(p.enabled?'提醒設定已儲存並同步到試算表':'提醒已停用，設定與紀錄仍保留');
+    }catch(error){message.textContent='儲存未完成，填寫內容仍保留：'+friendlyError(error)}
+    finally{button.disabled=false;button.textContent='儲存提醒設定';$$('input,select,button[data-close-reminder-settings]',$('#reminderSettingsForm')).forEach(x=>x.disabled=false)}
+  }
   function openSyncCenter(){$('#settingsDialog').close();renderSyncCenter();$('#syncCenterDialog').showModal()}
   function closeSyncCenter(){$('#syncCenterDialog').close();$('#settingsDialog').showModal()}
   function queueRecordTitle(job){const p=job.payload||{};return p.title||(p.kind==='fuel'?`${p.station||'加油'} ${p.grade||''}`:'未命名紀錄')}

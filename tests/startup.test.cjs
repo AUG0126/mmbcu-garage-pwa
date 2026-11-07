@@ -27,7 +27,7 @@ function workerHarness(cachedDocument) {
     },
     caches: {
       open: async () => cache,
-      keys: async () => ['mmbcu-garage-v1.9.2', 'mmbcu-garage-v1.10.1', 'another-app'],
+      keys: async () => ['mmbcu-garage-v1.9.2', workerSource.match(/const CACHE='([^']+)'/)[1], 'another-app'],
       delete: async key => { calls.deleted.push(key); }
     },
     fetch: async () => { calls.network++; throw new Error('network unavailable'); }
