@@ -1,15 +1,15 @@
-const CACHE='mmbcu-garage-v1.10.0';
+const CACHE='mmbcu-garage-v1.10.1';
 const SHELL=[
-  './index.html',
-  './styles.css?v=1.10.0',
-  './app.js?v=1.10.0',
-  './config.js?v=1.10.0',
-  './sheets-adapter.js?v=1.10.0',
-  './reminder-utils.js?v=1.10.0',
-  './gesture-utils.js?v=1.10.0',
-  './analytics-utils.js?v=1.10.0',
-  './fuel-utils.js?v=1.10.0',
-  './manifest.webmanifest?v=1.10.0',
+  './',
+  './styles.css?v=1.10.1',
+  './app.js?v=1.10.1',
+  './config.js?v=1.10.1',
+  './sheets-adapter.js?v=1.10.1',
+  './reminder-utils.js?v=1.10.1',
+  './gesture-utils.js?v=1.10.1',
+  './analytics-utils.js?v=1.10.1',
+  './fuel-utils.js?v=1.10.1',
+  './manifest.webmanifest?v=1.10.1',
   './offline.html',
   './assets/icon.svg?v=1.9.2',
   './assets/icon-192.png?v=1.9.2',
@@ -45,15 +45,32 @@ self.addEventListener('fetch',event=>{
   // The page checks for a new worker after showing locally stored data.
   if(request.mode==='navigate'){
     event.respondWith((async()=>{
-      const cache=await caches.open(CACHE);
-      const document=await cache.match('./index.html');
-      if(document)return document;
+      // Cache storage can fail, and hosting may redirect a precached URL.
+      // A synthetic response removes redirect metadata rejected by navigation.
+      let cache;
+      try{
+        cache=await caches.open(CACHE);
+        const document=await cache.match('./');
+        if(document&&document.ok){
+          const headers=new Headers(document.headers);
+          headers.delete('content-encoding');
+          headers.delete('content-length');
+          return new Response(await document.blob(),{
+            status:document.status,statusText:document.statusText,headers
+          });
+        }
+      }catch(_){}
       try{
         const response=await fetch(request);
         if(response.ok)return response;
       }catch(_){}
-      return (await cache.match('./offline.html'))
-        ||new Response('目前離線，請連線後重試。',{status:503});
+      try{
+        const fallback=cache&&await cache.match('./offline.html');
+        if(fallback)return fallback;
+      }catch(_){}
+      return new Response('目前離線，請連線後重試。',{
+        status:503,headers:{'Content-Type':'text/plain; charset=utf-8'}
+      });
     })());
     return;
   }
