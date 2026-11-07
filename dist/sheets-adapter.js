@@ -38,7 +38,7 @@
     const dateReminders=raw.dateReminders.filter(r=>r[0]&&bool(r[6])&&!bool(r[10])).map(r=>({id:r[0],expenseId:r[1]||'',type:r[2]||'日期',title:r[3]||'到期提醒',dueDate:date(r[4]),warningDays:num(r[5])||30,enabled:true,note:r[7]||'',createdAt:r[8]||'',updatedAt:r[9]||''}));
     const customCategories={},hasCommonConfig=raw.settings.some(r=>r[16]&&r[17]!==''&&r[17]!=null);
     const items=raw.settings.map(r=>r[16]).filter(Boolean).map((name,index)=>({name:String(name),category:customCategories[name]||categorize(name),common:hasCommonConfig?bool(raw.settings[index][17]):DEFAULT_COMMON.has(String(name))}));
-    const reminderSettings=raw.settings.filter(r=>r[0]).map(r=>({item:String(r[0]),pattern:r[1]||r[0],intervalKm:num(r[2]),warningKm:num(r[3]),intervalMonths:num(r[4]),warningDays:num(r[5]),enabled:bool(r[14])}));
+    const reminderSettings=raw.settings.filter(r=>r[0]&&(num(r[2])>0||num(r[4])>0)).map(r=>({item:String(r[0]),pattern:r[1]||r[0],intervalKm:num(r[2]),warningKm:num(r[3]),intervalMonths:num(r[4]),warningDays:num(r[5]),enabled:bool(r[14])}));
     return {records:[...maintenance,...fuel,...expenses].sort(sortNewest),items:dedupeItems(items,hasCommonConfig),reminderSettings,dateReminders,preferences:{station:'中油',grade:'95 無鉛汽油'},syncedAt:nowIso()};
   }
   function categorize(name){const n=String(name);if(/機油|齒輪油|汽油精|空濾|火星塞|冷卻液|水箱水/.test(n))return'定期保養';if(/燃燒室|節流閥|噴油嘴|引擎|排氣|進氣/.test(n))return'引擎／進排氣';if(/煞車|來令|碟盤/.test(n))return'煞車系統';if(/輪胎|後輪|前輪|傳動|皮帶|普利|離合器/.test(n))return'傳動／輪胎';if(/燈|電瓶|電池|充電|Keyless|行車紀錄器|喇叭/.test(n))return'電系／燈具';if(/車廂|風鏡|踏板|側柱|中柱|置物|掛鉤|護蓋|車牌/.test(n))return'車身／配件';if(/改裝|升級|避震|卡鉗|拉桿/.test(n))return'改裝';return'其他'}
@@ -70,7 +70,7 @@
     if(!item||!Number.isSafeInteger(interval)||interval<=0||!Number.isSafeInteger(warning)||warning<0||warning>=interval)throw new Error('保養間隔須大於 0，提前提醒公里數須小於間隔且不可為負數。');
     // Re-read row positions before saving; only C:D and O are editable here.
     await loadAll();
-    const indexes=raw.settings.map((r,i)=>String(r[0]||'')===item?i:-1).filter(i=>i>=0);
+    const indexes=raw.settings.map((r,i)=>String(r[0]||'')===item&&(num(r[2])>0||num(r[4])>0)?i:-1).filter(i=>i>=0);
     if(indexes.length>1)throw new Error('試算表有重複的提醒項目，請先合併後再調整。');
     if(!indexes.length)throw new Error('找不到這項提醒設定，請重新同步後再試。');
     const index=indexes[0],row=index+2;

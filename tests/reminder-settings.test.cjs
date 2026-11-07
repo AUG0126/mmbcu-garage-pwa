@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 const writes=[];
 const existing=['冷卻液','冷卻液|水箱水',10000,800,12,30,'=FORMULA',null,null,null,null,null,null,null,true,null,'機油',true];
-const rows=[existing,[],[]];rows[1][16]='齒輪油';rows[1][17]=true;
+const rows=[existing,[],['黃色欄位可自行調整',null,null,null,null,null,null,null,null,null,null,null,null,null,false]];rows[1][16]='齒輪油';rows[1][17]=true;
 let fail=false;
 const google={accounts:{oauth2:{initTokenClient({callback}){return{requestAccessToken(){callback({access_token:'test',expires_in:3600})}}}}}};
 const window={google,MMBCU_CONFIG:{googleClientId:'c',spreadsheetId:'s',sheets:{settings:'設定'}}};
@@ -16,6 +16,7 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),{window,goog
 }});
 (async()=>{
   const api=window.MMBCUSheets;
+  const first=await api.loadAll();assert.equal(first.reminderSettings.length,1,'spreadsheet instruction rows must not become reminders');
   const updated=await api.saveReminderSetting({item:'冷卻液',intervalKm:12000,warningKm:600,enabled:false});
   assert.deepEqual(writes[0].data.map(x=>x.range),["'設定'!C2:D2","'設定'!O2"]);
   assert.equal(updated.data.reminderSettings[0].enabled,false);
