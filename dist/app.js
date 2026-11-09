@@ -175,7 +175,19 @@
     const reminders=computeReminders(),next=reminders[0],serviceClass=!next?.last?'setup':next?.status==='已到期'?'due':next?.status==='即將到期'?'soon':'ready';$('#nextServiceCard').className=`service-card ${serviceClass}`;$('#nextServiceCard').innerHTML=next?`<div class="service-top"><div><p class="eyebrow">NEXT SERVICE</p><h3>${iconSvg('service')}${safe(next.item)}</h3></div><span class="service-state">${!next.last?'SETUP':next.status==='已到期'?'OVERDUE':next.status==='即將到期'?'SERVICE SOON':'READY'}</span></div><div class="service-distance"><small>${next.last?'DISTANCE TO SERVICE':'FIRST SERVICE LOG'}</small><strong>${!next.last?'尚未建立紀錄':next.status==='已到期'?'已超過 '+money(Math.abs(next.kmLeft||0))+' km':'剩餘約 '+money(Math.max(0,next.kmLeft||0))+' km'}</strong></div><div class="progress"><i style="width:${next.last?Math.min(100,Math.max(8,next.progress)):8}%"></i></div><button class="text-button" data-reminder-add="${safe(next.item)}">${next.last?'立即新增保養':'建立首次紀錄'} <b>›</b></button>`:`<div class="service-empty">${iconSvg('service')}<p>尚未設定保養提醒。</p></div>`;
     const btn=$('[data-reminder-add]',$('#nextServiceCard'));if(btn)btn.onclick=()=>openEntry('maintenance',[btn.dataset.reminderAdd]);$('#recentList').innerHTML=records.slice(0,6).map(recordCard).join('');bindRecordCards($('#recentList'));
   }
-  function recordCard(r){const meta=recordMeta(r),title=r.kind==='fuel'?`${r.station||'加油'} ${r.grade||''}`.trim():r.title,detail=r.kind==='expense'?`${r.date} · ${r.category||'其他支出'}`:`${r.date} · ${money(r.mileage)} km · ${r.kind==='fuel'?(r.fullTank?'滿油':'部分加油'):(r.type||'保養')}`;return `<article class="record-card ${meta.type}" data-record-id="${safe(r.id)}"><div class="record-icon" role="img" aria-label="${safe(meta.label)}" title="${safe(meta.label)}">${iconSvg(meta.icon)}</div><div class="record-body"><div class="record-title-line"><strong>${safe(title)}</strong><em>${safe(meta.label)}</em></div><small>${safe(detail)}</small>${r.syncState==='pending'?'<div class="sync-label"><i></i>等待同步</div>':''}</div><div class="record-amount"><span>NT$</span>${money(r.amount)}</div></article>`}
+  function recordCard(r){
+    const meta=recordMeta(r),isExpense=r.kind==='expense',isFuel=r.kind==='fuel';
+    const title=isFuel?`${r.station||'加油'} ${r.grade||''}`.trim():r.title;
+    const detail=isExpense?r.date:`${r.date} · ${money(r.mileage)} km`;
+    const tank=isFuel?`<span>${r.fullTank?'滿油':'部分加油'}</span>`:'';
+    const sync=r.syncState==='pending'?'<span class="sync-label">等待同步</span>':'';
+    return `<article class="record-card ${meta.type}" data-record-id="${safe(r.id)}">
+      <div class="record-icon" role="img" aria-label="${safe(meta.label)}" title="${safe(meta.label)}">${iconSvg(meta.icon)}</div>
+      <div class="record-body"><div class="record-title-line"><strong>${safe(title)}</strong><em>${safe(meta.label)}</em></div></div>
+      <div class="record-amount"><span>NT$</span>${money(r.amount)}</div>
+      <div class="record-meta"><small>${safe(detail)}</small>${tank}${sync}</div>
+    </article>`;
+  }
   function recordMeta(r){if(r.kind==='fuel')return{type:'fuel',icon:'fuel',label:'加油'};if(r.kind==='expense'){const icons={'保險':'shield','規費':'ticket','停車':'parking','清潔美容':'other','騎乘裝備':'helmet','道路救援':'repair','罰單／事故':'ticket','貸款費用':'wallet','其他':'other'},label=r.category||'其他支出';return{type:'expense',icon:icons[label]||'other',label}}const label=r.type||'保養';return({'保養':{type:'maintenance',icon:'service',label},'維修':{type:'repair',icon:'repair',label},'改裝':{type:'modification',icon:'mod',label},'購車成本':{type:'purchase',icon:'car',label}})[label]||{type:'maintenance',icon:'service',label}}
   function recordType(r){return recordMeta(r).type}
   function bindRecordCards(root){$$('[data-record-id]',root).forEach(c=>c.onclick=()=>{if(Date.now()<state.swipeConsumedUntil)return;showDetail(c.dataset.recordId)})}
@@ -202,7 +214,7 @@
     const reminders=computeReminders(),dates=computeDateReminders(),all=[...reminders,...dates],due=all.filter(x=>x.status==='已到期').length,soon=all.filter(x=>x.status==='即將到期').length,normal=all.length-due-soon;
     $('#reminderSummary').innerHTML=`<article class="due"><strong>${due}</strong><small>已逾期</small></article><article class="soon"><strong>${soon}</strong><small>即將到期</small></article><article><strong>${normal}</strong><small>正常</small></article>`;
     $('#reminderBadgeTop').textContent=due+soon;$('#navReminderBadge').hidden=!(due+soon);
-    const serviceHtml=reminders.map(r=>{const tone=r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready',progress=r.last?Math.min(100,Math.max(4,Number(r.progress)||0)):4,remaining=!r.last?'等待首次紀錄':r.kmLeft<=0?`超過 ${money(Math.abs(r.kmLeft||0))} km`:`剩餘 ${money(r.kmLeft)} km`;return `<article class="reminder-card ${tone}"><header><div><small>SERVICE INTERVAL</small><strong>${safe(r.item)}</strong></div><span>${r.status}</span></header><div class="reminder-data"><p>上次 ${r.last?`${safe(r.last.date)} · ${money(r.last.mileage)} km`:'尚無歷史紀錄'}</p><b>${remaining}</b></div><div class="reminder-gauge" role="progressbar" aria-label="${safe(r.item)}保養週期" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><i style="width:${progress}%"></i></div><div class="reminder-footer"><small>${r.nextKm?`目標 ${money(r.nextKm)} km`:'尚未建立基準'}</small><div class="reminder-card-actions"><button class="outline-button" data-reminder-edit="${safe(r.item)}">調整</button><button class="outline-button" data-reminder-add="${safe(r.item)}">新增保養</button></div></div></article>`}).join('');
+    const serviceHtml=reminders.map(r=>{const tone=r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready',progress=r.last?Math.min(100,Math.max(4,Number(r.progress)||0)):4,remaining=!r.last?'等待首次紀錄':r.kmLeft<=0?`超過 ${money(Math.abs(r.kmLeft||0))} km`:`剩餘 ${money(r.kmLeft)} km`;return `<article class="reminder-card service-reminder ${tone}"><header><div><small>SERVICE INTERVAL</small><strong>${safe(r.item)}</strong></div><span>${r.status}</span></header><div class="service-reminder-readout"><strong>${remaining}</strong><small>${r.nextKm?`目標 ${money(r.nextKm)} km`:'尚未建立基準'}</small><small>${r.last?`上次 ${safe(r.last.date)} · ${money(r.last.mileage)} km`:'尚無保養紀錄'}</small></div><div class="reminder-gauge" role="progressbar" aria-label="${safe(r.item)}保養週期" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(progress)}"><i style="width:${progress}%"></i></div><div class="reminder-footer"><div class="reminder-card-actions"><button class="outline-button" data-reminder-edit="${safe(r.item)}">調整</button><button class="outline-button" data-reminder-add="${safe(r.item)}">新增保養</button></div></div></article>`}).join('');
     const dateHtml=dates.map(r=>`<article class="reminder-card date ${r.status==='已到期'?'due':r.status==='即將到期'?'soon':'ready'}"><header><div><small>DATE REMINDER</small><strong>${safe(r.title)}</strong></div><span>${r.status}</span></header><div class="reminder-data"><p>到期日 ${safe(r.dueDate)}</p><b>${r.daysLeft<0?`已逾期 ${Math.abs(r.daysLeft)} 天`:`剩餘 ${r.daysLeft} 天`}</b></div></article>`).join('');
     $('#reminderList').innerHTML=`<h3 class="reminder-section-title">里程保養提醒</h3>${serviceHtml||'<div class="empty-state">尚未啟用保養提醒</div>'}<h3 class="reminder-section-title">日期型提醒</h3>${dateHtml||'<div class="empty-state">目前沒有日期提醒</div>'}`;$$('[data-reminder-add]',$('#reminderList')).forEach(b=>b.onclick=()=>openEntry('maintenance',[b.dataset.reminderAdd]));$$('[data-reminder-edit]',$('#reminderList')).forEach(b=>b.onclick=()=>openReminderSettings(b.dataset.reminderEdit))
   }
@@ -245,8 +257,18 @@
   function repeatRecord(record){
     editRecord(repeatEntryData(record),true);
     $('#formTitle').textContent={maintenance:'再次新增保養／維修',fuel:'再次新增加油',expense:'再次新增其他支出'}[record.kind];
-    const notice=$('#repeatEntryNotice'),hint=record.kind==='fuel'?'請填寫本次公升數、金額與實際里程，並確認是否加滿油箱。':record.kind==='expense'&&record.category==='保險'?'請確認本次保費，重新填寫保單號碼及保險期間。':'已帶入上次金額與常填資料，請確認本次金額'+(record.kind==='maintenance'?'與實際里程':'')+'。';
-    notice.textContent=`參考 ${record.date||'歷史'} 的紀錄；日期已改為今天。${hint} 備註留白，儲存後會建立新紀錄。`;notice.hidden=false;
+    const notice=$('#repeatEntryNotice');
+    let carried='項目・上次金額', required='本次金額';
+    if(record.kind==='fuel'){
+      carried=`${ $('[name="station"]').value }・${ $('[name="grade"]').value }`;
+      required='公升數・金額・是否加滿';
+    }else if(record.kind==='expense'){
+      carried='支出名稱・上次金額';
+      if(record.category==='保險')required='本次保費・保單號碼與期間';
+    }
+    notice.innerHTML=`<div><b>已帶入</b> ${safe(carried)}</div><div><b>請確認</b> ${safe(required)}</div>`;
+    notice.hidden=false;
+    $('#entryForm').dataset.mode='repeat';
     $('#saveEntryButton').textContent='儲存新紀錄';
   }
   function openEntry(kind,preselected=[]){state.editingId=null;$('#entryForm').reset();setDefaults();state.selectedItems=new Set(preselected);$('#addChooser').close();configureEntry(kind,false);const mileage=currentMileage();$('[name="mileage"]').value=mileage||'';$('[name="fuelMileage"]').value=mileage||'';$('[name="station"]').value=state.data.preferences?.station||'中油';$('[name="grade"]').value=state.data.preferences?.grade||'95 無鉛汽油';if(kind==='expense'){$('[name="expenseCategory"]').value='保險';$('[name="reminderDays"]').value='30';toggleInsuranceFields()}if(kind==='fuel')renderFuelEntryHint();showEntry()}

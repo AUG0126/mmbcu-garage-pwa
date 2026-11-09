@@ -11,7 +11,7 @@ replaceFunction('renderFuelEntryHint',"  function renderFuelEntryHint(){}");
 replaceFunction('toggleInsuranceFields',"  function toggleInsuranceFields(){}");
 source=source.replace('  boot();','  window.testApi={state,repeatEntryData,repeatRecord,editRecord,formPayload};');
 const fields=new Map();
-const element=selector=>{if(!fields.has(selector))fields.set(selector,{value:'',hidden:false,checked:false,textContent:'',reset(){for(const f of fields.values()){f.value='';f.checked=false}},close(){this.closed=true}});return fields.get(selector)};
+const element=selector=>{if(!fields.has(selector))fields.set(selector,{dataset:{},value:'',hidden:false,checked:false,textContent:'',reset(){for(const f of fields.values()){f.value='';f.checked=false}},close(){this.closed=true}});return fields.get(selector)};
 const coverage=['強制險','第三人責任險'].map(value=>({value,checked:false}));
 const window={};let uuid=0;
 const context={window,console,Intl,Date,Set,structuredClone,crypto:{randomUUID:()=>`new-${++uuid}`},MMBCUSheets:{categorize:()=>''},document:{querySelector:element,querySelectorAll:selector=>selector==='[name="coverage"]'?coverage:[]},FormData:class{get(name){if(name==='fullTank')return element('[name="fullTank"]').checked?'on':null;return element(`[name="${name}"]`).value}getAll(name){return name==='coverage'?coverage.filter(x=>x.checked).map(x=>x.value):[]}}};

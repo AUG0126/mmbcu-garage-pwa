@@ -118,3 +118,32 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 @media(max-width:430px){.reminder-toolbar{align-items:flex-start}.reminder-footer>small{flex-basis:100%}.reminder-card-actions{width:100%}.reminder-card-actions button{flex:1}}
 
 .detail-actions{grid-template-columns:repeat(2,minmax(0,1fr))}.repeat-entry-notice{padding:13px 15px;border:1px solid rgba(255,196,0,.3);border-left:3px solid var(--amber);border-radius:12px;background:rgba(255,196,0,.05);color:var(--silver);font-size:.82rem;line-height:1.7;overflow-wrap:anywhere}.repeat-entry-notice[hidden]{display:none}
+
+/* History, repeat entry, and the service mileage readout. */
+.detail-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 10px}
+.detail-actions [data-detail-close],.detail-actions [data-archive-record]{background:transparent;border-color:transparent}
+.detail-actions [data-detail-close]{justify-self:start;color:var(--muted)}
+.detail-actions [data-archive-record]{justify-self:end}
+.repeat-entry-notice{display:grid;gap:3px;padding:9px 12px;margin:10px 0 14px}
+.repeat-entry-notice b{display:inline-block;min-width:3.8em;color:var(--amber)}
+.repeat-entry-notice div+div b{color:var(--silver)}
+.repeat-mileage-hint{display:none}
+.entry-form[data-mode="repeat"] .repeat-mileage-hint{display:block;margin-top:5px;color:var(--muted);font-size:.72rem}
+.record-card{grid-template-columns:42px minmax(0,1fr) auto;gap:4px 9px}
+.record-card>.record-icon{grid-row:1 / span 2;align-self:center}
+.record-card>.record-amount{grid-column:3;grid-row:1;justify-content:flex-end;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.record-meta{grid-column:2 / -1;display:flex;align-items:center;gap:4px 7px;flex-wrap:wrap;color:var(--muted);font-size:.72rem}
+.record-meta small{font:inherit;font-variant-numeric:tabular-nums;white-space:nowrap}
+.record-meta .sync-label{margin:0 0 0 auto;white-space:nowrap}
+.service-reminder-readout{display:grid;gap:5px;margin:14px 0 12px}
+.service-reminder-readout strong{color:var(--status);font-size:clamp(1.35rem,5vw,1.85rem);line-height:1.2;font-variant-numeric:tabular-nums}
+.service-reminder-readout small{color:var(--muted);font-variant-numeric:tabular-nums}
+.service-reminder-readout small:first-of-type{color:var(--silver);font-weight:700}
+.service-reminder .reminder-gauge{background-image:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),#52616b calc(10% - 1px) 10%)}
+.service-reminder .reminder-card-actions{margin-left:auto}
+@media(max-width:390px){
+  .record-card{grid-template-columns:34px minmax(0,1fr) auto;padding-inline:10px}
+  .record-card>.record-icon{width:34px;height:34px}
+  .record-title-line{gap:4px}
+  .record-amount{font-size:.85rem}
+}
