@@ -125,7 +125,12 @@
     state.view=view;
     renderActiveView();
     $$('.screen').forEach(s=>s.classList.toggle('active',s.dataset.screen===view));
-    $$('.nav-item').forEach(b=>b.classList.toggle('active',b.dataset.nav===view));
+    $$('.nav-item').forEach(button=>{
+      const active=button.dataset.nav===view;
+      button.classList.toggle('active',active);
+      if(active)button.setAttribute('aria-current','page');
+      else button.removeAttribute('aria-current');
+    });
     $('#mainContent').focus({preventScroll:true});
     scrollTo({top:0,behavior:'smooth'});
     if(view==='records')showRecordSwipeHint();
@@ -227,10 +232,50 @@
     const period=$('#statsPeriod')?.value||'year',anchor=statsAnchorDate(),periodLabel=MMBCUAnalytics.periodLabel(period,anchor),records=statsRecords(),maint=records.filter(r=>r.kind==='maintenance'),fuel=records.filter(r=>r.kind==='fuel'),expenses=records.filter(r=>r.kind==='expense'),purchase=maint.filter(r=>r.type==='購車成本').reduce(sumAmount,0),running=records.filter(r=>r.type!=='購車成本').reduce(sumAmount,0),distance=MMBCUAnalytics.periodDistance(activeRecords(),records,period,anchor),perKm=distance?running/distance:null;$('#costOverview').innerHTML=`<article><span>實際養車支出</span><strong>$${money(running)}</strong></article><article><span>購車成本</span><strong>$${money(purchase)}</strong></article><article><span>完整投入金額</span><strong>$${money(running+purchase)}</strong></article><article><span>${period==='all'?'累計':'期間'}每公里養車</span><strong>${perKm==null?'—':'$'+dec(perKm,2)}</strong><small>${distance?`${period==='all'?'目前里程':'期間行駛'} ${money(distance)} km`:'里程資料不足'}</small></article>`;
     const comparison=MMBCUAnalytics.comparison(activeRecords(),period,anchor),comparisonBox=$('#periodComparison');if(comparison){const previousLabel=MMBCUAnalytics.periodLabel(period,comparison.previousAnchor),direction=comparison.difference>0?'增加':comparison.difference<0?'減少':'持平',tone=comparison.difference>0?'up':comparison.difference<0?'down':'same',percent=comparison.percent==null?(comparison.current===0?'兩期皆無支出':'上期無支出'):`${Math.abs(comparison.percent).toFixed(1)}%`;comparisonBox.hidden=false;comparisonBox.className=`comparison-card ${tone}`;comparisonBox.innerHTML=`<div><span>與${previousLabel}相比</span><strong>${direction}${comparison.difference?' $'+money(Math.abs(comparison.difference)):''}</strong></div><div><span>${previousLabel}</span><b>$${money(comparison.previous)}</b><small>${percent}</small></div>`}else comparisonBox.hidden=true;
     const by={};maint.filter(r=>r.type!=='購車成本').forEach(r=>by[r.type||'其他']=(by[r.type||'其他']||0)+Number(r.amount||0));by['加油']=fuel.reduce(sumAmount,0);expenses.forEach(r=>by[r.category||'其他']=(by[r.category||'其他']||0)+Number(r.amount||0));const colors={'保養':'var(--amber)','維修':'var(--red)','改裝':'var(--silver)','加油':'var(--ice)','保險':'#a58cff','規費':'#78d69f','停車':'#80b7ff'},max=Math.max(1,...Object.values(by));$('#categoryBars').innerHTML=Object.entries(by).filter(([,v])=>v>0).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="bar-row"><span>${safe(k)}</span><div class="bar-track"><i style="width:${v/max*100}%;--bar:${colors[k]||'#a58cff'}"></i></div><strong>$${money(v)}</strong></div>`).join('')||'<div class="empty-state">此期間尚無支出</div>';
-    const trend=MMBCUAnalytics.trendBuckets(records,period,anchor),mx=Math.max(1,...trend.buckets.map(bucket=>bucket.amount));$('#expenseTrendTitle').textContent=trend.title;$('#expenseTrendHint').textContent=trend.hint;$('#monthlyChart').innerHTML=`<div class="expense-chart-grid" style="--bar-count:${trend.buckets.length}">${trend.buckets.map((bucket,index)=>`<button type="button" class="month-bar" data-trend-index="${index}" aria-label="${safe(bucket.detailLabel)}，支出 $${money(bucket.amount)}" title="${safe(bucket.detailLabel)} $${money(bucket.amount)}" style="height:${Math.max(2,bucket.amount/mx*100)}%"><b>$${money(bucket.amount)}</b><span>${safe(bucket.label)}</span></button>`).join('')}</div>`;$$('[data-trend-index]',$('#monthlyChart')).forEach(button=>button.onclick=()=>{$$('[data-trend-index]',$('#monthlyChart')).forEach(x=>x.classList.remove('selected'));button.classList.add('selected');showStatsBreakdown(trend.buckets[Number(button.dataset.trendIndex)])});
+    const trend=MMBCUAnalytics.trendBuckets(records,period,anchor);
+    const maximum=Math.max(1,...trend.buckets.map(bucket=>bucket.amount));
+    $('#expenseTrendTitle').textContent=trend.title;
+    $('#expenseTrendHint').textContent=trend.hint;
+    const chart=$('#monthlyChart'),readout=$('#expenseTrendReadout');
+    readout.hidden=true;
+    chart.innerHTML=`<div class="expense-chart-grid ${period==='year'?'year-chart':''}" style="--bar-count:${trend.buckets.length}">${trend.buckets.map((bucket,index)=>`<button type="button" class="month-bar" data-trend-index="${index}" aria-pressed="false" aria-label="${safe(bucket.detailLabel)}，支出 $${money(bucket.amount)}" title="${safe(bucket.detailLabel)} $${money(bucket.amount)}" style="--bar-fill:${Math.max(2,bucket.amount/maximum*100)}%"><span>${safe(bucket.label)}</span></button>`).join('')}</div>`;
+    const bars=$$('[data-trend-index]',chart);
+    bars.forEach((button,index)=>button.onclick=()=>{
+      const bucket=trend.buckets[index];
+      bars.forEach(bar=>{
+        bar.classList.toggle('selected',bar===button);
+        bar.setAttribute('aria-pressed',String(bar===button));
+      });
+      readout.innerHTML=`<span>${safe(bucket.detailLabel)}</span><strong>$${money(bucket.amount)}</strong>`;
+      readout.hidden=false;
+      showStatsBreakdown(bucket);
+    });
     const guide=MMBCUFuel.guidance(activeRecords()),guideBox=$('#fuelGuidance');guideBox.className=`fuel-guidance ${guide.tone}`;guideBox.innerHTML=`<div><strong>${safe(guide.title)}</strong><p>${safe(guide.message)}</p></div><button type="button" class="outline-button" data-add-fuel>＋ 加油</button>`;$('[data-add-fuel]',guideBox).onclick=()=>openEntry('fuel');const intervals=fuel.filter(r=>r.economy>0),avg=weightedEconomy(intervals),best=Math.max(0,...intervals.map(r=>Number(r.economy)||0)),totalLiters=fuel.reduce((s,r)=>s+Number(r.liters||0),0),avgPrice=totalLiters?fuel.reduce((s,r)=>s+Number(r.amount||0),0)/totalLiters:0,costKm=intervals.length?intervals.reduce((s,r)=>s+Number(r.costPerKm||0),0)/intervals.length:0;$('#fuelStats').innerHTML=[['平均油耗',avg,'km/L',1],['最佳油耗',best,'km/L',1],['每公里油費',costKm,'元/km',2],['平均每公升',avgPrice,'元/L',2]].map(([l,v,u,d])=>`<article><span>${l}</span><strong>${v?dec(v,d):'—'}</strong><small>${u}</small></article>`).join('');
+    renderFuelTrend(intervals);
     const freq={};maint.filter(r=>r.type!=='購車成本').forEach(r=>(r.title||'').split('、').forEach(x=>{const n=x.trim();if(!n)return;freq[n]??={count:0,last:r};freq[n].count++;if(sortDesc(r,freq[n].last)<0)freq[n].last=r}));$('#frequencyScope').textContent=`${periodLabel}・多項帳單不拆分金額`;$('#itemFrequency').innerHTML=Object.entries(freq).sort((a,b)=>b[1].count-a[1].count).slice(0,8).map(([k,v])=>`<div class="frequency-row"><div><strong>${safe(k)}</strong><small>最近 ${money(v.last.mileage)} km</small></div><b>${v.count} 次</b></div>`).join('')||'<div class="empty-state">此期間尚無保養資料</div>';
     const mileageRecords=records.filter(r=>r.kind!=='expense'&&r.type!=='購車成本'),missingMileage=mileageRecords.filter(r=>!Number(r.mileage)).length,missingTank=records.filter(r=>r.kind==='fuel'&&typeof r.fullTank!=='boolean').length,total=mileageRecords.length,score=total?Math.max(0,Math.round((1-(missingMileage+missingTank)/(total*2))*100)):100;$('#qualityScope').textContent=periodLabel;$('#qualityScore').textContent=score+'%';$('#qualityList').innerHTML=`<p>✓ 日期與金額格式可用</p><p class="${missingMileage?'warn':''}">${missingMileage?'△ '+missingMileage+' 筆紀錄沒有里程':'✓ 里程資料完整'}</p><p class="${missingTank?'warn':''}">${missingTank?'△ '+missingTank+' 筆加油未標示是否加滿':'✓ 加油狀態完整'}</p>`;
+  }
+  function renderFuelTrend(intervals){
+    const chart=$('#fuelTrend');
+    const recent=[...intervals].sort(sortDesc).slice(0,8).reverse();
+    if(!recent.length){
+      chart.innerHTML='<p class="fuel-trend-empty">累積有效滿油區間後，這裡會顯示油耗走勢。</p>';
+      return;
+    }
+    const values=recent.map(record=>Number(record.economy));
+    const lowest=Math.min(...values),highest=Math.max(...values);
+    const points=values.map((value,index)=>({
+      x:values.length===1?160:12+296*index/(values.length-1),
+      y:highest===lowest?42:72-60*(value-lowest)/(highest-lowest)
+    }));
+    const description=recent.map((record,index)=>`${record.date}：${dec(values[index],1)} km/L`).join('、');
+    chart.innerHTML=`<div class="fuel-trend-heading"><h4>油耗走勢</h4><strong>${dec(values.at(-1),1)} <small>km/L</small></strong></div>
+      <svg class="fuel-trend-plot" viewBox="0 0 320 84" role="img" aria-label="${safe(description)}">
+        <path class="fuel-trend-grid" d="M12 12H308 M12 42H308 M12 72H308"/>
+        <polyline points="${points.map(({x,y})=>`${x},${y}`).join(' ')}"/>
+        ${points.map(({x,y})=>`<circle cx="${x}" cy="${y}" r="3.5"/>`).join('')}
+      </svg>
+      <div class="fuel-trend-dates"><span>${safe(recent[0].date)}</span><span>${recent.length>1?safe(recent.at(-1).date):'1 筆有效區間'}</span></div>`;
   }
   function showStatsBreakdown(bucket){const rows=[...(bucket?.rows||[])].sort(sortDesc),dialog=$('#statsBreakdownDialog'),list=$('#statsBreakdownList');$('#statsBreakdownTitle').textContent=bucket?.detailLabel||'支出明細';$('#statsBreakdownSummary').innerHTML=`<span>實際養車支出</span><strong>$${money(bucket?.amount||0)}</strong><small>${rows.length} 筆・不含購車成本</small>`;list.innerHTML=rows.length?rows.map(recordCard).join(''):'<div class="empty-state">這個期間沒有支出紀錄</div>';$$('.record-card',list).forEach(card=>card.onclick=()=>{dialog.close();showDetail(card.dataset.recordId)});dialog.showModal()}
   function renderItemPicker(query){const items=(state.data.items||DEMO.items).filter(x=>!query||x.name.toLowerCase().includes(query));const common=items.filter(x=>x.common);$('#commonItems').innerHTML=common.map(itemButton).join('');const cats={};items.filter(x=>!x.common).forEach(x=>(cats[x.category]??=[]).push(x));$('#categorizedItems').innerHTML=Object.entries(cats).map(([cat,list])=>`<section class="category-block"><h4>${safe(cat)}</h4><div class="item-chips">${list.map(itemButton).join('')}</div></section>`).join('');$$('[data-item]').forEach(b=>b.onclick=()=>toggleItem(b.dataset.item));renderSelectedItems()}

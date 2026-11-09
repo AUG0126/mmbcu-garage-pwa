@@ -147,3 +147,40 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
   .record-title-line{gap:4px}
   .record-amount{font-size:.85rem}
 }
+
+/* Night dashboard and statistics */
+:root{--muted:#a5b2bb}
+.machine-hero{border-color:#5a6870;background:radial-gradient(ellipse at 50% 65%,#1b272d 0,#11191e 52%,#0a1014 100%)}
+.machine-hero .odometer-readout{padding-bottom:17px}
+.machine-hero .odometer-readout strong{color:#eef3f5;font-size:clamp(2.5rem,13vw,4.75rem)}
+.odometer-scale{height:12px;margin:0 20px 18px;border-top:1px solid #56626b;background:repeating-linear-gradient(90deg,var(--amber) 0 2px,transparent 2px 10%);background-size:100% 7px;background-repeat:no-repeat}
+.metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
+.metric-grid article{min-height:90px;padding:11px 9px;border-color:#35434c}
+.metric-grid article:nth-child(4){grid-column:1 / -1;display:flex;gap:8px;align-items:baseline;min-height:0}
+.metric-grid article:nth-child(4) strong{margin:0 0 0 auto}
+.metric-grid strong{font-size:clamp(.95rem,3.9vw,1.38rem);overflow-wrap:anywhere}
+.metric-grid article:nth-child(3) strong{color:var(--amber)}
+.bottom-nav{border-top-color:#46535c}
+.nav-item{color:var(--muted);min-height:44px;align-content:center;gap:4px}
+.nav-item .glyph{width:22px;height:22px;stroke-width:1.65}
+.nav-item.active,.nav-item.active .glyph{color:#eef3f5;filter:none}
+.nav-item.active:after{bottom:0;border-radius:2px;box-shadow:0 0 7px #ffc40080}
+.panel,.stat-overview article,.record-card{border-color:#35434c}
+.record-amount span,.eyebrow,.machine-hero .odometer-readout small{color:var(--muted)}
+.expense-trend-readout{display:flex;align-items:baseline;justify-content:space-between;gap:12px;margin-top:12px;padding:9px 11px;border:1px solid #615124;border-radius:10px;color:var(--silver)}
+.expense-trend-readout[hidden]{display:none}
+.expense-trend-readout strong{color:var(--amber);font-variant-numeric:tabular-nums}
+.year-chart{width:100%;grid-template-columns:repeat(var(--bar-count),minmax(0,1fr));gap:4px}
+.month-bar,.month-bar.selected{height:100%;background:none;box-shadow:none;animation:none}
+.month-bar::before{content:"";position:absolute;inset:auto 0 0;height:var(--bar-fill);min-height:3px;border-radius:4px 4px 0 0;background:#637580}
+.month-bar.selected::before{background:linear-gradient(var(--amber),var(--amber2));box-shadow:0 0 8px #ffc40040}
+.month-bar.selected span{color:var(--amber);font-weight:700}
+.month-bar:focus-visible{outline:2px solid var(--ice);outline-offset:-2px}
+.fuel-trend{margin-top:14px;padding:12px;border:1px solid #3b5662;border-radius:12px;background:#101b21}
+.fuel-trend-heading,.fuel-trend-dates{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+.fuel-trend-heading h4,.fuel-trend-empty{margin:0}
+.fuel-trend-heading strong{color:var(--ice);font-variant-numeric:tabular-nums}
+.fuel-trend-heading small,.fuel-trend-dates,.fuel-trend-empty{color:var(--muted);font-size:.75rem}
+.fuel-trend-plot{display:block;width:100%;height:auto;margin-top:8px;fill:none;stroke:var(--ice);stroke-width:2}
+.fuel-trend-plot circle{fill:var(--ice);stroke:none}
+.fuel-trend-plot .fuel-trend-grid{stroke:#3c505b;stroke-width:1;stroke-dasharray:3 4}

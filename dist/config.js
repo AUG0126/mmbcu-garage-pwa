@@ -1,5 +1,5 @@
 window.MMBCU_CONFIG = Object.freeze({
-  appVersion: '1.13.0',
+  appVersion: '1.14.0',
   spreadsheetId: '1NiGk67-SdsmF9kOdjeJfuUFAB9QP-SVrebc4x5X9YIY',
   googleClientId: '1067702142466-fjjrivgosssahkr8dca1fue8dagnkc9v.apps.googleusercontent.com',
   demoMode: false,
