@@ -153,7 +153,7 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .machine-hero{border-color:#5a6870;background:radial-gradient(ellipse at 50% 65%,#1b272d 0,#11191e 52%,#0a1014 100%)}
 .machine-hero .odometer-readout{padding-bottom:17px}
 .machine-hero .odometer-readout strong{color:#eef3f5;font-size:clamp(2.5rem,13vw,4.75rem)}
-.odometer-scale{height:12px;margin:0 20px 18px;border-top:1px solid #56626b;background:repeating-linear-gradient(90deg,var(--amber) 0 2px,transparent 2px 10%);background-size:100% 7px;background-repeat:no-repeat}
+.odometer-scale{height:12px;margin:0 20px 18px;background:linear-gradient(90deg,transparent,rgba(143,232,255,.42) 24%,#a9f2ff 50%,rgba(143,232,255,.42) 76%,transparent) center 3px / 100% 1px no-repeat,radial-gradient(ellipse at center,rgba(87,204,255,.22),transparent 68%) center top / 100% 8px no-repeat}
 .metric-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:16px}
 .metric-grid article{min-height:90px;padding:11px 9px;border-color:#35434c}
 .metric-grid article:nth-child(4){grid-column:1 / -1;display:flex;gap:8px;align-items:baseline;min-height:0}
