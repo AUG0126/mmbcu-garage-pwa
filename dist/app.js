@@ -30,6 +30,53 @@
   function queueDelete(id){return new Promise((resolve,reject)=>{const tx=db.transaction('queue','readwrite');tx.objectStore('queue').delete(id);tx.oncomplete=resolve;tx.onerror=()=>reject(tx.error)})}
   function queueAll(){return new Promise((resolve,reject)=>{const r=db.transaction('queue').objectStore('queue').getAll();r.onsuccess=()=>resolve(r.result||[]);r.onerror=()=>reject(r.error)})}
 
+
+  let vehiclePlate={number:'',visible:true};
+  const validPlate=/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+
+  async function loadVehiclePlate(){
+    const saved=await idbGet('kv','vehiclePlate');
+    if(saved)vehiclePlate=saved;
+    const number=new URLSearchParams(location.hash.slice(1)).get('plate')?.trim().toUpperCase();
+    if(!number||number.length>12||!validPlate.test(number))return;
+    const updated={number,visible:true};
+    await idbSet('kv','vehiclePlate',updated);
+    vehiclePlate=updated;
+    const url=new URL(location.href);
+    url.hash='';
+    history.replaceState(history.state,'',url);
+  }
+
+  function renderVehiclePlate(){
+    const badge=$('#vehiclePlateBadge');
+    badge.textContent=vehiclePlate.number;
+    badge.hidden=!vehiclePlate.number||!vehiclePlate.visible;
+  }
+
+  async function saveVehiclePlate(event){
+    event.preventDefault();
+    const form=event.currentTarget;
+    const button=$('button[type="submit"]',form),status=$('#vehiclePlateStatus');
+    const number=$('#vehiclePlateNumber').value.trim().toUpperCase();
+    if(number&&(number.length>12||!validPlate.test(number))){
+      status.textContent='請輸入英文字母、數字與連字號，最多 12 個字元。';
+      return;
+    }
+    const updated={number,visible:$('#vehiclePlateVisible').checked};
+    button.disabled=true;
+    try{
+      await idbSet('kv','vehiclePlate',updated);
+      vehiclePlate=updated;
+      $('#vehiclePlateNumber').value=number;
+      renderVehiclePlate();
+      status.textContent=number&&updated.visible?'車牌已顯示於首頁。':'首頁車牌已隱藏。';
+    }catch(_){
+      status.textContent='無法儲存車牌，請再試一次。';
+    }finally{
+      button.disabled=false;
+    }
+  }
+
   async function boot(){
     setupInstallPrompt();bind();setDefaults();
     try{
@@ -40,7 +87,9 @@
       if(cached){state.data=cached;state.demo=!cached.live}
       state.queue=queue;
       if(draft)state.draft=draft;
+      await loadVehiclePlate();
     }catch(e){console.warn('Local cache unavailable',e)}
+    renderVehiclePlate();
     renderAll();
     if(state.data.live)setConnection('pending','已載入手機資料 · 準備自動同步');
     renderNetworkStatus();
@@ -75,6 +124,9 @@
     $('#settingsButton').onclick=()=>{
       renderCommonSettings();
       renderQueueStatus();
+      $('#vehiclePlateNumber').value=vehiclePlate.number;
+      $('#vehiclePlateVisible').checked=vehiclePlate.visible;
+      $('#vehiclePlateStatus').textContent='設定儲存在這台裝置。';
       $('#settingsDialog').showModal();
     };$$('[data-close-settings]').forEach(b=>b.onclick=()=>$('#settingsDialog').close());
     $('#connectButton').onclick=()=>state.connected?refresh():connect();$('#settingsConnectButton').onclick=()=>state.connected?refresh():connect();$('#syncButton').onclick=refresh;$('#retryQueueButton').onclick=()=>syncQueue();
@@ -90,6 +142,7 @@
     $('[name="expenseCategory"]').onchange=toggleInsuranceFields;
     ['liters','fuelAmount'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',()=>{renderUnitPrice();renderFuelEntryHint()}));['fuelDate','fuelMileage','fullTank'].forEach(n=>$(`[name="${n}"]`).addEventListener('input',renderFuelEntryHint));
     $('#detailDialog').addEventListener('click',e=>{if(e.target===$('#detailDialog'))$('#detailDialog').close()});
+    $('#vehiclePlateForm').addEventListener('submit',saveVehiclePlate);
     $('#defaultStation').onchange=savePreferences;$('#defaultGrade').onchange=savePreferences;
     $('#manageRemindersButton').onclick=()=>openReminderSettings();
     $$('[data-close-reminder-settings]').forEach(button=>button.onclick=()=>{if(!$('#saveReminderSettingsButton').disabled)$('#reminderSettingsDialog').close()});
