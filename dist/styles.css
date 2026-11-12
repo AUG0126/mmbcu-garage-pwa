@@ -186,7 +186,8 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .fuel-trend-plot .fuel-trend-grid{stroke:#3c505b;stroke-width:1;stroke-dasharray:3 4}
 
 /* Night navigation, chart scales, and status feedback */
-.nav-item.active{color:var(--amber);border-radius:12px;background:#ffc40014;box-shadow:inset 0 0 0 1px #ffc40045,0 0 12px #ffc40022}
+.nav-item.active{color:var(--amber)}
+.nav-item.active::after{content:none}
 .nav-item.active .glyph{color:inherit;filter:drop-shadow(0 0 5px #ffc40075)}
 .nav-item.active small{text-shadow:0 0 7px #ffc40060}
 #nextServiceCard.ready{--service-tone:var(--ice)}
@@ -220,3 +221,18 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .toast[data-tone="success"]::before{content:"✓"}
 .toast[data-tone="pending"]::before{content:"◷"}
 .toast[data-tone="error"]::before{content:"!"}
+
+/* Selectable fuel economy readings */
+.fuel-trend-readout{display:flex;align-items:baseline;justify-content:flex-end;flex-wrap:wrap;gap:3px 8px;text-align:right}
+.fuel-trend-readout>span{color:var(--muted);font-size:.72rem}
+.fuel-trend-readout strong{white-space:nowrap}
+.fuel-trend-interaction{position:relative;margin-top:8px}
+.fuel-trend-interaction .fuel-trend-plot{margin:0}
+.fuel-trend-target{position:absolute;top:0;bottom:0;padding:0;border:0;background:transparent;cursor:pointer}
+.fuel-trend-target:focus-visible{outline:2px solid var(--ice);outline-offset:-2px;border-radius:6px}
+.fuel-trend-plot .fuel-trend-point.selected{r:5.5px;fill:#e2fbff;stroke:var(--ice);stroke-width:2px;filter:drop-shadow(0 0 3px var(--ice))}
+.expense-chart-frame,.fuel-trend{--chart-grid:#52616b55}
+.expense-chart-grid{background:linear-gradient(to bottom,var(--chart-grid) 1px,transparent 1px 50%,var(--chart-grid) 50% calc(50% + 1px),transparent calc(50% + 1px))}
+.fuel-trend-plot .fuel-trend-grid{stroke:var(--chart-grid);stroke-dasharray:none}
+.expense-axis,.fuel-axis-label{font-variant-numeric:tabular-nums}
+.fuel-axis-label{font-size:12px}

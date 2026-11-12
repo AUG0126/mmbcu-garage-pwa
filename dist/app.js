@@ -276,15 +276,33 @@
       x:values.length===1?180:52+256*index/(values.length-1),
       y:72-60*(value-bottom)/(top-bottom)
     }));
-    const description=recent.map((record,index)=>`${record.date}：${dec(values[index],1)} km/L`).join('、');
-    chart.innerHTML=`<div class="fuel-trend-heading"><h4>油耗走勢</h4><strong>${dec(values.at(-1),1)} <small>km/L</small></strong></div>
-      <svg class="fuel-trend-plot" viewBox="0 0 320 84" role="img" aria-label="${safe(description)}">
-        <path class="fuel-trend-grid" d="M52 12H308 M52 42H308 M52 72H308"/>
-        ${[top,middle,bottom].map((value,index)=>`<text class="fuel-axis-label" x="2" y="${12+30*index}" dominant-baseline="middle">${value}</text>`).join('')}
-        <polyline points="${points.map(({x,y})=>`${x},${y}`).join(' ')}"/>
-        ${points.map(({x,y})=>`<circle cx="${x}" cy="${y}" r="3.5"/>`).join('')}
-      </svg>
+    const latestIndex=recent.length-1;
+    chart.innerHTML=`<div class="fuel-trend-heading"><h4>油耗走勢</h4><div class="fuel-trend-readout" role="status"></div></div>
+      <div class="fuel-trend-interaction">
+        <svg class="fuel-trend-plot" viewBox="0 0 320 84" role="img" aria-label="油耗走勢，單位 km/L">
+          <path class="fuel-trend-grid" d="M52 12H308 M52 42H308 M52 72H308"/>
+          ${[top,middle,bottom].map((value,index)=>`<text class="fuel-axis-label" x="2" y="${12+30*index}" dominant-baseline="middle">${value}</text>`).join('')}
+          <polyline points="${points.map(({x,y})=>`${x},${y}`).join(' ')}"/>
+          ${points.map(({x,y})=>`<circle class="fuel-trend-point" cx="${x}" cy="${y}" r="3.5"/>`).join('')}
+        </svg>
+        ${points.map(({x},index)=>{
+          const left=index===0?42:(points[index-1].x+x)/2;
+          const right=index===latestIndex?320:(x+points[index+1].x)/2;
+          const label=`${recent[index].date}，${dec(values[index],1)} km/L`;
+          return `<button type="button" class="fuel-trend-target" aria-label="${safe(label)}" aria-pressed="false" style="left:${left/3.2}%;width:${(right-left)/3.2}%"></button>`;
+        }).join('')}
+      </div>
       <div class="fuel-trend-dates"><span>${safe(recent[0].date)}</span><span>${recent.length>1?safe(recent.at(-1).date):'1 筆有效區間'}</span></div>`;
+    const readout=$('.fuel-trend-readout',chart);
+    const targets=$$('.fuel-trend-target',chart);
+    const markers=$$('.fuel-trend-point',chart);
+    function selectPoint(index){
+      readout.innerHTML=`<span>${safe(recent[index].date)}</span><strong>${dec(values[index],1)} <small>km/L</small></strong>`;
+      targets.forEach((button,i)=>button.setAttribute('aria-pressed',String(i===index)));
+      markers.forEach((point,i)=>point.classList.toggle('selected',i===index));
+    }
+    targets.forEach((button,index)=>button.onclick=()=>selectPoint(index));
+    selectPoint(latestIndex);
   }
   function showStatsBreakdown(bucket){const rows=[...(bucket?.rows||[])].sort(sortDesc),dialog=$('#statsBreakdownDialog'),list=$('#statsBreakdownList');$('#statsBreakdownTitle').textContent=bucket?.detailLabel||'支出明細';$('#statsBreakdownSummary').innerHTML=`<span>實際養車支出</span><strong>$${money(bucket?.amount||0)}</strong><small>${rows.length} 筆・不含購車成本</small>`;list.innerHTML=rows.length?rows.map(recordCard).join(''):'<div class="empty-state">這個期間沒有支出紀錄</div>';$$('.record-card',list).forEach(card=>card.onclick=()=>{dialog.close();showDetail(card.dataset.recordId)});dialog.showModal()}
   function renderItemPicker(query){const items=(state.data.items||DEMO.items).filter(x=>!query||x.name.toLowerCase().includes(query));const common=items.filter(x=>x.common);$('#commonItems').innerHTML=common.map(itemButton).join('');const cats={};items.filter(x=>!x.common).forEach(x=>(cats[x.category]??=[]).push(x));$('#categorizedItems').innerHTML=Object.entries(cats).map(([cat,list])=>`<section class="category-block"><h4>${safe(cat)}</h4><div class="item-chips">${list.map(itemButton).join('')}</div></section>`).join('');$$('[data-item]').forEach(b=>b.onclick=()=>toggleItem(b.dataset.item));renderSelectedItems()}
