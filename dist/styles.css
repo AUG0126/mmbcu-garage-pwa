@@ -237,7 +237,20 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .expense-axis,.fuel-axis-label{font-variant-numeric:tabular-nums}
 .fuel-axis-label{font-size:12px}
 
-.vehicle-plate{border-left:2px solid var(--amber);padding-left:8px;color:var(--silver);font:700 .8rem/1.25 ui-monospace,monospace;letter-spacing:.1em}
+.vehicle-plate{
+  display:inline-flex;
+  align-items:center;
+  padding:4px 8px;
+  border:1px solid #a5b1bd;
+  border-radius:4px;
+  background:#10171e;
+  color:#e1e7ec;
+  font:800 .86rem/1.15 "Roboto Condensed","Arial Narrow","Barlow Condensed",system-ui,sans-serif;
+  font-stretch:condensed;
+  font-variant-numeric:tabular-nums;
+  letter-spacing:.045em;
+  white-space:nowrap;
+}
 .vehicle-plate[hidden]{display:none}
 .hero-kicker b{margin-left:auto}
 #vehiclePlateForm{display:grid;gap:9px}
