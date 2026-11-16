@@ -259,3 +259,6 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .plate-visibility{display:flex;align-items:center;gap:8px;min-height:34px;color:var(--silver)}
 #vehiclePlateForm .plate-visibility input{width:auto;min-height:0;margin:0;accent-color:var(--amber)}
 #vehiclePlateForm button{justify-self:start}
+
+.entry-draft-notice:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:0 0 14px;padding:0 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
+.entry-draft-notice .text-button{min-height:44px;font-size:.8rem}

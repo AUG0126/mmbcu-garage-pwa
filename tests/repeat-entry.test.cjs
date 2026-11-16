@@ -3,7 +3,7 @@ const fs=require('node:fs');
 const vm=require('node:vm');
 let source=fs.readFileSync('dist/app.js','utf8');
 // Exercise the actual repeat, edit and payload paths with a minimal form surface.
-function replaceFunction(name,replacement){const start=source.indexOf('  function '+name+'(');assert.ok(start>=0);const end=source.indexOf('\n  ',start+3);source=source.slice(0,start)+replacement+source.slice(end)}
+function replaceFunction(name,replacement){const start=source.indexOf('  function '+name+'(');assert.ok(start>=0);const end=start+3+source.slice(start+3).search(/\n  (?:async )?function /);source=source.slice(0,start)+replacement+source.slice(end)}
 replaceFunction('configureEntry',"  function configureEntry(kind,editing){state.entryKind=kind;window.mode=editing}");
 replaceFunction('showEntry',"  function showEntry(){window.shown=true}");
 replaceFunction('renderUnitPrice',"  function renderUnitPrice(){}");
