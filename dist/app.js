@@ -33,17 +33,53 @@
 
   let vehiclePlate={number:'',visible:true};
   const validPlate=/^[A-Z0-9]+(?:-[A-Z0-9]+)*$/;
+  const plateStorageKey='mmbcu-garage.vehiclePlate';
+
+  function isVehiclePlatePreference(value){
+    return typeof value?.number === 'string' && value.number.length <= 12 &&
+      (!value.number || validPlate.test(value.number)) && typeof value.visible === 'boolean';
+  }
+
+  function readLocalVehiclePlate(){
+    try {
+      return JSON.parse(localStorage.getItem(plateStorageKey));
+    } catch {
+      return null;
+    }
+  }
+
+  function writeLocalVehiclePlate(preference){
+    try {
+      localStorage.setItem(plateStorageKey, JSON.stringify(preference));
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function persistVehiclePlate(number, visible){
+    const preference = {number, visible, updatedAt:Date.now()};
+    const localSaved = writeLocalVehiclePlate(preference);
+    const databaseSaved = db && await idbSet('kv','vehiclePlate',preference).then(() => true, () => false);
+    if (!localSaved && !databaseSaved) return false;
+    vehiclePlate = preference;
+    return true;
+  }
 
   async function loadVehiclePlate(){
-    const saved=await idbGet('kv','vehiclePlate');
-    if(saved)vehiclePlate=saved;
-    const number=new URLSearchParams(location.hash.slice(1)).get('plate')?.trim().toUpperCase();
-    if(!number||number.length>12||!validPlate.test(number))return;
-    const updated={number,visible:true};
-    await idbSet('kv','vehiclePlate',updated);
-    vehiclePlate=updated;
-    const url=new URL(location.href);
-    url.hash='';
+    const local = readLocalVehiclePlate();
+    const stored = db ? await idbGet('kv','vehiclePlate').catch(() => null) : null;
+    if (isVehiclePlatePreference(local)) vehiclePlate = local;
+    if (isVehiclePlatePreference(stored) &&
+        (!isVehiclePlatePreference(local) || (stored.updatedAt || 0) > (local.updatedAt || 0))) {
+      vehiclePlate = stored;
+      writeLocalVehiclePlate(stored);
+    }
+    const number = new URLSearchParams(location.hash.slice(1)).get('plate')?.trim().toUpperCase();
+    if (!number || number.length > 12 || !validPlate.test(number)) return;
+    if (!await persistVehiclePlate(number, true)) return;
+    const url = new URL(location.href);
+    url.hash = '';
     history.replaceState(history.state,'',url);
   }
 
@@ -62,14 +98,16 @@
       status.textContent='請輸入英文字母、數字與連字號，最多 12 個字元。';
       return;
     }
-    const updated={number,visible:$('#vehiclePlateVisible').checked};
+    const visible = $('#vehiclePlateVisible').checked;
     button.disabled=true;
     try{
-      await idbSet('kv','vehiclePlate',updated);
-      vehiclePlate=updated;
+      if (!await persistVehiclePlate(number, visible)) {
+        status.textContent = '無法儲存到此裝置，請再試一次。';
+        return;
+      }
       $('#vehiclePlateNumber').value=number;
       renderVehiclePlate();
-      status.textContent=number&&updated.visible?'車牌已顯示於首頁。':'首頁車牌已隱藏。';
+      status.textContent=number && visible ? '車牌已儲存於此裝置。' : '已儲存，首頁車牌已隱藏。';
     }catch(_){
       status.textContent='無法儲存車牌，請再試一次。';
     }finally{
@@ -95,8 +133,8 @@
         if (entry.id && (queue.some(job => job.payload?.id === entry.id) ||
           state.data.records.some(record => record.id === entry.id))) delete state.drafts[kind];
       }
-      await loadVehiclePlate();
     }catch(e){console.warn('Local cache unavailable',e)}
+    await loadVehiclePlate();
     renderVehiclePlate();
     renderAll();
     if(state.data.live)setConnection('pending','已載入手機資料 · 準備自動同步');
@@ -156,7 +194,7 @@
       renderQueueStatus();
       $('#vehiclePlateNumber').value=vehiclePlate.number;
       $('#vehiclePlateVisible').checked=vehiclePlate.visible;
-      $('#vehiclePlateStatus').textContent='設定儲存在這台裝置。';
+      $('#vehiclePlateStatus').textContent='請在平常開啟的 APP 裡設定車牌。';
       $('#settingsDialog').showModal();
     };$$('[data-close-settings]').forEach(b=>b.onclick=()=>$('#settingsDialog').close());
     $('#connectButton').onclick=()=>state.connected?refresh():connect();$('#settingsConnectButton').onclick=()=>state.connected?refresh():connect();$('#syncButton').onclick=refresh;$('#retryQueueButton').onclick=()=>syncQueue();
