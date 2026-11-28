@@ -82,5 +82,12 @@ vm.runInNewContext(fs.readFileSync('dist/sheets-adapter.js','utf8'),context,{fil
   const changedExpense=await api.updateExpense({...createdExpense,date:'2026-10-25',amount:1300,insuranceEnd:'2027-10-24',reminderDays:60});
   assert.equal(changedExpense.data.records.find(r=>r.id==='EXP-1').amount,1300);
   assert.equal(changedExpense.data.dateReminders[0].warningDays,60);
+
+  const archived=await api.archive('expense','EXP-1',true);
+  assert.equal(archived.records.find(r=>r.id==='EXP-1').archived,true,'archived records must remain inspectable for restore');
+  assert.equal(archived.dateReminders.length,0,'archiving an insurance expense should disable its date reminder');
+  const restored=await api.archive('expense','EXP-1',false);
+  assert.equal(restored.records.find(r=>r.id==='EXP-1').archived,false,'restoring should clear archived flag');
+  assert.equal(restored.dateReminders.length,1,'restoring an insurance expense should re-enable its date reminder');
   console.log('update-adapter tests passed');
 })().catch(error=>{console.error(error);process.exitCode=1});

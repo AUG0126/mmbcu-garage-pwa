@@ -262,3 +262,15 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 
 .entry-draft-notice:not([hidden]){display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;margin:0 0 14px;padding:0 12px;border:1px solid var(--line);border-radius:12px;color:var(--muted)}
 .entry-draft-notice .text-button{min-height:44px;font-size:.8rem}
+
+/* v1.19.0: remove hero watermark, 2-line record titles, and archive vault */
+.machine-hero::after{content:none}
+.record-title-line{align-items:flex-start}
+.record-title-line strong{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal;line-height:1.35;overflow:hidden}
+.record-title-line em{margin-top:2px}
+.archived-list{display:grid;gap:9px;margin-top:6px}
+.archived-item{display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px;padding:13px;border:1px solid var(--line);border-radius:14px;background:#0d1418}
+.archived-item>div{min-width:0}
+.archived-item small{display:block;margin-top:4px;color:var(--muted);font-size:.72rem;font-variant-numeric:tabular-nums}
+.archived-item .outline-button{min-height:38px;padding:7px 12px}
+@media (max-width:390px){.archived-item{grid-template-columns:1fr}.archived-item .outline-button{width:100%}}

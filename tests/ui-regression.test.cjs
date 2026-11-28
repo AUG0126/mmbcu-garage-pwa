@@ -15,5 +15,13 @@ assert.match(html, /value="第三人責任險"><span>第三人責任險<\/span>/
   'coverage labels need a dedicated text wrapper for stable alignment');
 assert.match(app, /showDetail\(card\.dataset\.recordId\)/,
   'statistics breakdown cards must open using data-record-id');
+assert.match(css, /\.machine-hero::after\{content:none\}/,
+  'hero watermark should be removed');
+assert.match(css, /\.record-title-line strong\{[^}]*-webkit-line-clamp:2/,
+  'record titles should wrap up to 2 lines for mobile readability');
+assert.match(html, /id="archivedDialog"/,
+  'archive vault dialog must exist');
+assert.match(html, /id="openArchivedButton"/,
+  'settings must expose archive vault entry');
 
 console.log('ui-regression tests passed');
