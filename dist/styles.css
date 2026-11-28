@@ -274,3 +274,42 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
 .archived-item small{display:block;margin-top:4px;color:var(--muted);font-size:.72rem;font-variant-numeric:tabular-nums}
 .archived-item .outline-button{min-height:38px;padding:7px 12px}
 @media (max-width:390px){.archived-item{grid-template-columns:1fr}.archived-item .outline-button{width:100%}}
+
+/* v1.19.1: unified spacing, grid rhythm, typography hierarchy, and alignment */
+.section-block{margin-top:20px}
+.section-heading{margin:0 0 12px}
+.reminder-summary,.stat-overview,.fuel-stats,.sync-summary{gap:10px}
+.reminder-summary{margin-bottom:16px}
+.reminder-summary article,.stat-overview article,.fuel-stats article,.sync-summary article{padding:14px 10px;border-radius:16px}
+.reminder-summary small,.stat-overview span,.fuel-stats span,.sync-summary small{font-size:.72rem;line-height:1.35}
+.reminder-summary strong,.stat-overview strong,.fuel-stats strong,.sync-summary strong{margin-top:6px;font-size:1.32rem;line-height:1.15;font-variant-numeric:tabular-nums}
+.reminder-summary strong{margin-top:0;margin-bottom:4px}
+.record-card{gap:5px 11px;padding:14px 15px;align-items:start}
+.record-card>.record-amount{align-self:start;padding-top:1px}
+.record-meta{gap:4px 8px}
+.reminder-card button{margin-top:0}
+.reminder-footer{margin-top:12px}
+.reminder-card-actions{width:100%;display:flex;flex-wrap:wrap;gap:8px}
+.reminder-card-actions button{flex:1 1 0;min-height:36px;padding:6px 10px;white-space:nowrap;text-align:center}
+.settings-card .dialog-title+.settings-category{margin-top:0}
+.settings-category{padding:14px;border-radius:16px}
+.settings-category .settings-group{padding:13px 0}
+.settings-category .settings-group:last-child{padding-bottom:2px}
+#vehiclePlateForm{gap:10px}
+.plate-number-field{gap:0;font-size:.78rem;font-weight:650}
+.plate-number-field input{margin-top:7px}
+.settings-card .field-grid{gap:10px}
+.settings-card .field-grid label{color:var(--muted);font-size:.78rem;font-weight:650}
+.entry-form .field-grid{gap:12px}
+.entry-form>div+label,.entry-form label+label,.entry-form details,.entry-form .extra-fields{margin-top:14px!important}
+.item-picker{margin:16px 0}
+.detail-actions button{min-height:44px}
+@media (max-width:430px){
+  .odometer-scale{margin-inline:16px}
+  .reminder-summary,.stat-overview,.fuel-stats,.sync-summary{gap:8px}
+  .reminder-summary article,.stat-overview article,.fuel-stats article,.sync-summary article{padding:12px 8px}
+}
+@media (max-width:390px){
+  .record-card{padding:13px 11px;gap:4px 9px}
+  .reminder-card-actions button{font-size:.72rem;padding:6px 8px}
+}

@@ -23,5 +23,7 @@ assert.match(html, /id="archivedDialog"/,
   'archive vault dialog must exist');
 assert.match(html, /id="openArchivedButton"/,
   'settings must expose archive vault entry');
+assert.match(css, /\.reminder-card button\{margin-top:0\}/,
+  'reminder action buttons must not inherit extra top margin');
 
 console.log('ui-regression tests passed');
