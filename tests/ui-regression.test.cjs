@@ -25,5 +25,9 @@ assert.match(html, /id="openArchivedButton"/,
   'settings must expose archive vault entry');
 assert.match(css, /\.reminder-card button\{margin-top:0\}/,
   'reminder action buttons must not inherit extra top margin');
+assert.match(css, /\.metric-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/,
+  'home KPI grid should use balanced 2x2 layout on 410px screens');
+assert.match(css, /min-height:100dvh/,
+  'app shell should support dynamic viewport height');
 
 console.log('ui-regression tests passed');

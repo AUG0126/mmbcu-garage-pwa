@@ -6,10 +6,10 @@
   <meta name="theme-color" content="#070b0e">
   <meta name="color-scheme" content="dark">
   <meta name="description" content="MMBCU GARAGE：個人機車保養、加油、油耗與提醒紀錄。">
-  <link rel="manifest" href="./manifest.webmanifest?v=1.19.1">
+  <link rel="manifest" href="./manifest.webmanifest?v=1.19.2">
   <link rel="icon" href="./assets/icon.svg?v=1.9.2" type="image/svg+xml">
   <link rel="apple-touch-icon" href="./assets/icon-192.png?v=1.9.2">
-  <link rel="stylesheet" href="./styles.css?v=1.19.1">
+  <link rel="stylesheet" href="./styles.css?v=1.19.2">
   <title>MMBCU GARAGE</title>
 </head>
 <body>
@@ -210,7 +210,7 @@
     </form></section><section class="settings-group"><h4>加油偏好</h4><div class="field-grid"><label>預設加油站<input id="defaultStation" value="中油"></label><label>預設油品<input id="defaultGrade" value="95 無鉛汽油"></label></div></section></section>
     <section class="settings-category"><h3><svg class="glyph" aria-hidden="true"><use href="#icon-records"></use></svg>常用項目</h3><section class="settings-group"><div class="section-heading mini"><h4>常用項目</h4><small id="commonItemsCount">0／8</small></div><p>挑選新增保養時最常按的項目，最多 8 個。</p><div id="commonItemsPreview" class="common-items-preview"></div><button id="manageCommonItemsButton" class="outline-button" type="button">管理常用項目</button></section></section>
     <section class="settings-category"><h3><svg class="glyph" aria-hidden="true"><use href="#icon-clock"></use></svg>同步與安裝</h3><section class="settings-group"><h4>私人資料庫</h4><p id="settingsConnection">尚未連接 Google 試算表</p><button id="settingsConnectButton" class="primary-button">連接 Google 帳號</button></section><section class="settings-group"><div class="section-heading mini"><h4>同步中心</h4><small id="queueStatus">沒有等待同步的資料</small></div><p id="lastSyncStatus">尚未完成雲端同步</p><button id="openSyncCenterButton" class="outline-button" type="button">查看同步狀態</button></section><section class="settings-group"><div class="section-heading mini"><h4>已封存紀錄</h4><small id="archivedCountBadge">0 筆</small></div><p>查看已封存的歷史紀錄，可隨時還原。</p><button id="openArchivedButton" class="outline-button" type="button">管理已封存紀錄</button></section><section class="settings-group"><h4>安裝與捷徑</h4><p id="installStatus">可安裝為手機 APP</p><button id="settingsInstallButton" class="primary-button" type="button">安裝到手機</button></section></section>
-    <section class="settings-category"><h3><svg class="glyph" aria-hidden="true"><use href="#icon-settings"></use></svg>關於</h3><section class="settings-group"><h4>版本</h4><p>MMBCU GARAGE PWA v1.19.1 · NIGHT SPEC</p><small>統一全站卡片間距、字級階層、提醒按鈕列與表單對齊。</small></section></section></article></dialog>
+    <section class="settings-category"><h3><svg class="glyph" aria-hidden="true"><use href="#icon-settings"></use></svg>關於</h3><section class="settings-group"><h4>版本</h4><p>MMBCU GARAGE PWA v1.19.2 · NIGHT SPEC</p><small>針對 Pixel 11 Pro（6.3 吋 410px Actua 螢幕）調校雙欄儀表、微字級與圓角安全區。</small></section></section></article></dialog>
 
   <dialog id="archivedDialog" class="sheet-dialog full-dialog"><article class="dialog-card sync-center-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">ARCHIVE VAULT</p><h2>已封存紀錄</h2></div><button class="close-button" data-close-archived aria-label="關閉">×</button></div><div id="archivedList" class="archived-list"></div></article></dialog>
 
@@ -219,12 +219,12 @@
   <dialog id="commonItemsDialog" class="sheet-dialog full-dialog"><form id="commonItemsForm" class="dialog-card common-items-card"><div class="dialog-handle"></div><div class="dialog-title"><div><p class="eyebrow">QUICK PICKS</p><h2>管理常用項目</h2></div><button type="button" class="close-button" data-close-common-items aria-label="關閉">×</button></div><div class="common-manager-summary"><span id="commonItemsSelectedCount">已選 0／8</span><small>勾選後會固定顯示在新增保養的最上方</small></div><label class="search-box small"><span>⌕</span><input id="commonItemSearch" type="search" placeholder="搜尋項目"></label><div id="commonItemsManager" class="common-items-manager"></div><button id="addManagedItemButton" type="button" class="outline-button">＋ 新增自訂項目</button><div class="form-actions"><button type="button" class="outline-button" data-close-common-items>取消</button><button id="saveCommonItemsButton" type="submit" class="primary-button">儲存常用項目</button></div></form></dialog>
 
   <div id="toast" class="toast" role="status" aria-live="polite"><span id="toastMessage"></span></div>
-  <script defer src="./config.js?v=1.19.1"></script>
-  <script defer src="./sheets-adapter.js?v=1.19.1"></script>
-  <script defer src="./reminder-utils.js?v=1.19.1"></script>
-  <script defer src="./gesture-utils.js?v=1.19.1"></script>
-  <script defer src="./analytics-utils.js?v=1.19.1"></script>
-  <script defer src="./fuel-utils.js?v=1.19.1"></script>
-  <script defer src="./app.js?v=1.19.1"></script>
+  <script defer src="./config.js?v=1.19.2"></script>
+  <script defer src="./sheets-adapter.js?v=1.19.2"></script>
+  <script defer src="./reminder-utils.js?v=1.19.2"></script>
+  <script defer src="./gesture-utils.js?v=1.19.2"></script>
+  <script defer src="./analytics-utils.js?v=1.19.2"></script>
+  <script defer src="./fuel-utils.js?v=1.19.2"></script>
+  <script defer src="./app.js?v=1.19.2"></script>
 </body>
 </html>

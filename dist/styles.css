@@ -313,3 +313,48 @@ body{background-color:var(--bg);background-image:radial-gradient(circle at 50% -
   .record-card{padding:13px 11px;gap:4px 9px}
   .reminder-card-actions button{font-size:.72rem;padding:6px 8px}
 }
+
+/* v1.19.2: Pixel 11 Pro (6.3" Actua OLED, ~410x914px, 3x DPR, 120Hz, rounded corners) */
+body,.app-shell{min-height:100vh;min-height:100dvh}
+button,a,label,summary,.record-card,.choice-card,.chip,.item-chip{touch-action:manipulation}
+.app-shell{padding:env(safe-area-inset-top) 16px calc(108px + max(10px,env(safe-area-inset-bottom)))}
+.topbar{height:82px}
+.brand-lockup small{font-size:.6rem;letter-spacing:.18em;color:#6c7b85}
+.hero-kicker{font-size:.64rem}
+.hero-kicker b{font-size:.62rem}
+.vehicle-plate{padding:4px 9px;font-size:.88rem;border-radius:5px}
+.machine-hero{border-radius:26px}
+.machine-hero .odometer-readout strong{font-size:clamp(2.85rem,13.5vw,4.6rem)}
+.metric-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.metric-grid article{min-height:94px;padding:13px 14px;border-radius:16px}
+.metric-grid article:nth-child(4){grid-column:auto;display:block;min-height:94px}
+.metric-grid article:nth-child(4) strong{margin:8px 0 2px}
+.metric-grid span,.metric-grid small{font-size:.73rem}
+.metric-grid strong{margin:8px 0 2px;font-size:clamp(1.22rem,4.6vw,1.45rem)}
+.metric-grid article:nth-child(4) strong{color:var(--silver)}
+.service-state{font-size:.62rem;padding:4px 8px}
+.service-distance small{font-size:.64rem}
+.service-distance strong{font-size:.96rem}
+.record-title-line em{font-size:.62rem;padding:2px 7px}
+.record-amount{font-size:.98rem}
+.record-amount span{font-size:.62rem}
+.reminder-card header div>small{font-size:.62rem}
+.reminder-card header>span{font-size:.64rem}
+.month-bar span{font-size:.64rem}
+.bottom-nav{height:calc(74px + max(10px,env(safe-area-inset-bottom)));padding:8px 16px max(10px,env(safe-area-inset-bottom))}
+.nav-item small{font-size:.7rem;font-weight:600}
+.dialog-card{padding:12px 16px calc(18px + max(10px,env(safe-area-inset-bottom)));border-radius:26px 26px 0 0}
+@media (max-width:430px){
+  .record-title-line em{font-size:.62rem}
+  .record-amount{font-size:.95rem}
+  .reminder-data{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px}
+  .coverage-picker{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .coverage-picker label{min-height:46px;padding:8px 10px;font-size:.82rem}
+  .dialog-card{padding-inline:16px}
+  .entry-form>#maintenanceFields,.entry-form>#fuelFields,.entry-form>#expenseFields{padding-inline:13px}
+}
+@media (max-width:360px){
+  .app-shell{padding-inline:12px}
+  .coverage-picker{grid-template-columns:minmax(0,1fr)}
+  .reminder-data{flex-direction:column;align-items:flex-start;gap:4px}
+}
